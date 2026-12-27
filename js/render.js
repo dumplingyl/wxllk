@@ -210,6 +210,16 @@ let canvasDpr = 1;
 let boardLogicW = 0;
 let boardLogicH = 0;
 
+let timerFrozenUI = false;
+function setTimerFrozenUI(on) {
+  const flag = !!on;
+  if (timerFrozenUI === flag) return;
+  timerFrozenUI = flag;
+  const box = document.getElementById('timer-box');
+  if (box) box.classList.toggle('timer-frozen', flag);
+  if (timerBarEl) timerBarEl.classList.toggle('timer-frozen', flag);
+}
+
 function setTimerBarPct(pct) {
   const scale = Math.max(0, Math.min(1, pct / 100));
   if (Math.abs(scale - lastTimerScale) >= 0.0015 || scale === 0 || scale === 1) {
@@ -732,7 +742,7 @@ function renderDynamicBgLayer() {
 
   const pal = getTilePalette(diffIdx, level);
   const now = performance.now();
-  const isUrgent = inGame && maxTime > 0 && !paused && !gameOver && ((timeLeft / maxTime <= 0.10) || timeLeft <= 15);
+  const isUrgent = inGame && maxTime > 0 && freezeTimeLeft <= 0 && !paused && !gameOver && ((timeLeft / maxTime <= 0.10) || timeLeft <= 15);
   let waveProgress = 1;
   if (introLock) waveProgress = Math.min(1, (now - introStartT) / 1000);
 
@@ -817,7 +827,8 @@ function renderDynamicBgLayer() {
       grid[p2.r][p2.c] = 0; specialGrid[p2.r][p2.c] = 0;
       linkPath = null;
       activeSkillAnim = null;
-      const lvFactor = (gameMode === 'infinite') ? (1 + level * 0.4) : (level + 1);
+      if (maxTime > 0) timeLeft = Math.min(maxTime, timeLeft + 2);
+      const lvFactor = (gameMode === 'infinite') ? (1 + level * 0.4) : level;
       addScore(Math.round(50 * lvFactor), offsetX + (p2.c - 0.5) * tileW, offsetY + (p2.r - 0.5) * tileH, [{ text: '神奇魔棒', color: '#93c5fd' }], animPlayer);
       updateHUD();
       updateSkillUI();
@@ -848,10 +859,15 @@ function renderDynamicBgLayer() {
       if (progress >= 1) {
         if (activeSkillAnim.undoSnap) undoStack.push(activeSkillAnim.undoSnap);
         const count = activeSkillAnim.targets.length;
+        const isStoneBomb = activeSkillAnim.isStone;
         activeSkillAnim.targets.forEach(pt => { grid[pt.r][pt.c] = 0; specialGrid[pt.r][pt.c] = 0; });
         const lastPt = activeSkillAnim.targets[0] || { r: 1, c: 1 };
         activeSkillAnim = null;
-        const lvFactor = (gameMode === 'infinite') ? (1 + level * 0.4) : (level + 1);
+        if (maxTime > 0) {
+          const bonusSec = isStoneBomb ? 3 : Math.min(6, Math.floor(count / 2) * 2);
+          if (bonusSec > 0) timeLeft = Math.min(maxTime, timeLeft + bonusSec);
+        }
+        const lvFactor = (gameMode === 'infinite') ? (1 + level * 0.4) : level;
         addScore(Math.round(count * 25 * lvFactor), offsetX + (lastPt.c - 0.5) * tileW, offsetY + (lastPt.r - 0.5) * tileH, [{ text: '幸运炸弹', color: '#e5989b' }], animPlayer);
         updateHUD();
         updateSkillUI();
@@ -1055,17 +1071,27 @@ function gameLoop(now) {
         lastStaticKey = '';
       }
     } else if (maxTime > 0) {
-      timeLeft -= dt;
-      if (timeLeft <= 0) {
-        timeLeft = 0;
-        updateHUD();
-        triggerGameOver('时间到！');
+      if (freezeTimeLeft > 0) {
+        freezeTimeLeft = Math.max(0, freezeTimeLeft - dt);
+        setTimerFrozenUI(true);
+        if (freezeTimeLeft <= 0) {
+          setTimerFrozenUI(false);
+          showToast('冻结结束，时间继续流逝', 'system');
+        }
       } else {
-        setTimerBarPct((timeLeft / maxTime) * 100);
+        setTimerFrozenUI(false);
+        timeLeft -= dt;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          updateHUD();
+          triggerGameOver('时间到！');
+        } else {
+          setTimerBarPct((timeLeft / maxTime) * 100);
+        }
       }
     }
 
-    const isUrgent = maxTime > 0 && ((timeLeft / maxTime <= 0.10) || timeLeft <= 15);
+    const isUrgent = maxTime > 0 && freezeTimeLeft <= 0 && ((timeLeft / maxTime <= 0.10) || timeLeft <= 15);
     if (introLock || activeSkillAnim) {
       renderDynamicBgLayer();
     } else if (isUrgent && !activeShiftTiles) {

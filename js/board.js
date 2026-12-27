@@ -81,7 +81,7 @@ function findAnyValidPair() {
 // ================= 消除后位移与滑动动画 =================
 // 判断格子是否属于当前关卡初始阵型内的有效位置
 function canOccupyFormationCell(r, c) {
-  if (gameMode !== 'infinite' || !currentFormationIdx) return true;
+  if (gameMode !== 'infinite' || currentFormationIdx === 9) return true;
   return isCellInFormation(r, c, currentFormationIdx);
 }
 
@@ -145,6 +145,15 @@ function applyLevelShiftOn(g, sg, shiftMode) {
     case 8: for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, c > midC); break;
     case 9: applyLevelShiftOn(g, sg, 3); applyLevelShiftOn(g, sg, 4); break;
     case 10: applyLevelShiftOn(g, sg, 5); applyLevelShiftOn(g, sg, 6); break;
+    case 11: {
+      // 四向轮换：每消一对按 左(0) → 上(1) → 右(2) → 下(3) 循环
+      const dir = shiftCycleIdx % 4;
+      if (dir === 0) for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, true);
+      else if (dir === 1) for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, true);
+      else if (dir === 2) for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, false);
+      else for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, false);
+      break;
+    }
   }
 }
 
@@ -160,6 +169,9 @@ function runShiftWithAnimation(shiftMode, onDone) {
   const trackerSG = Array.from({ length: rows + 2 }, () => Array(cols + 2).fill(0));
 
   applyLevelShiftOn(trackerG, trackerSG, shiftMode);
+  if (shiftMode === 11) {
+    shiftCycleIdx = (shiftCycleIdx + 1) % 4;
+  }
 
   let anyMoved = false;
   const animTiles = [];
@@ -214,24 +226,64 @@ function isCellInFormation(r, c, formIdx) {
   const midR = (rows + 1) / 2;
   const midC = (cols + 1) / 2;
   switch (formIdx) {
-    case 0: return true;
-    case 1:
+    case 0: // 十字通途（最松）
+      return Math.abs(r - midR) >= 0.7 && Math.abs(c - midC) >= 0.9;
+    case 1: // 回字迷宫
       return !(Math.abs(r - midR) < Math.max(1.2, rows * 0.20) && Math.abs(c - midC) < Math.max(2.0, cols * 0.25));
-    case 2:
+    case 2: // 左右双岛
       return Math.abs(c - midC) >= 1.1;
-    case 3:
+    case 3: // 上下双层
       return Math.abs(r - midR) >= 0.8;
-    case 4:
+    case 4: // 八角阵型
       return !((r === 1 || r === rows) && (c <= 2 || c >= cols - 1)) &&
              !((r === 2 || r === rows - 1) && (c === 1 || c === cols));
-    case 5:
+    case 5: // 沙漏阵型
       return !(Math.abs(r - midR) <= 1.2 && (c === 1 || c === cols || (cols >= 14 && (c === 2 || c === cols - 1))));
-    case 6:
-      return Math.abs(r - midR) >= 0.7 && Math.abs(c - midC) >= 0.9;
-    case 7:
+    case 6: // 双窗格局
       return !(Math.abs(r - midR) <= 1.0 && (Math.abs(c - midC * 0.5) <= 1.1 || Math.abs(c - (cols + 1 - midC * 0.5)) <= 1.1));
-    default: return true;
+    case 7: { // 钻石菱形（四角削斜，约占满盘 72%）
+      const dr = Math.abs(r - midR) / Math.max(1, (rows - 1) / 2);
+      const dc = Math.abs(c - midC) / Math.max(1, (cols - 1) / 2);
+      return (dr + dc) <= 1.48;
+    }
+    case 8: // 双洞廊桥（中间上下对称双空区，约占满盘 78%）
+      return !(Math.abs(c - midC) <= Math.max(1.2, cols * 0.14) &&
+               (Math.abs(r - midR * 0.55) <= 0.9 || Math.abs(r - (rows + 1 - midR * 0.55)) <= 0.9));
+    case 9: // 满盘方阵（难度最高）
+    default:
+      return true;
   }
+}
+
+// 统计某个阵型在当前难度下除去石块后的实际可消对数
+function countFormationPairs(formIdx, stoneCount = 0) {
+  const cfg = DIFFICULTIES[diffIdx];
+  let cells = 0;
+  for (let r = 1; r <= cfg.rows; r++) {
+    for (let c = 1; c <= cfg.cols; c++) {
+      if (isCellInFormation(r, c, formIdx)) cells++;
+    }
+  }
+  const usable = Math.max(0, cells - stoneCount);
+  return Math.floor(usable / 2);
+}
+
+// 根据实际方块对数、难度、时间档位倍率与关卡递减计算无限模式时间预算
+function calcInfiniteLevelTime(pairs, lv) {
+  const tc = INF_TIME_CONFIGS[timeOptionIdx] || INF_TIME_CONFIGS[0];
+  if (tc.mult <= 0) return 0;
+
+  // 难度越大（图案种类越多），每对基准秒数略增：2.5 / 2.6 / 2.7 / 2.8
+  const secPerPair = 2.5 + diffIdx * 0.1;
+  const baseSec = (pairs * secPerPair + 18) * tc.mult;
+
+  // 每关递减 2 秒，最多扣减基准值的 30%
+  const decay = Math.min(baseSec * 0.30, Math.max(0, lv - 1) * tc.step);
+
+  // 保底秒数同时挂钩实际对数与绝对下限
+  const floorSec = Math.max(tc.absMin, pairs * 1.75 * tc.mult);
+
+  return Math.round(Math.max(floorSec, baseSec - decay));
 }
 
 // 计算无限模式每一关的阵型、移动方式、障碍石块与时间预算
@@ -239,20 +291,16 @@ function getInfiniteLevelProfile(lv) {
   const wave = (lv - 1) % 5;
   const cycle = Math.floor((lv - 1) / 5);
 
-  const formOrder = [0, 1, 2, 4, 3, 5, 6, 7];
-  let formIdx = 0;
-  if (wave === 0) formIdx = formOrder[(cycle * 2 + 1) % formOrder.length];
-  else if (wave === 1) formIdx = 0;
-  else if (wave === 2) formIdx = formOrder[(cycle * 3 + 2) % formOrder.length];
-  else if (wave === 3) formIdx = formOrder[(cycle * 2 + 4) % formOrder.length];
-  else formIdx = (cycle % 2 === 0) ? 0 : 1;
+  // 10 种阵型按难度依次循环出现，满盘方阵固定在第 10 位（lv=10, 20, 30...）
+  const formIdx = (lv - 1) % INF_FORMATIONS.length;
 
+  // 移动规则池扩展至全部 12 种（含 11=四向轮换）
   let shiftMode = 0;
   if (wave === 0) shiftMode = (lv === 1) ? 0 : ((cycle % 2) + 1);
   else if (wave === 1) shiftMode = 3 + (cycle % 4);
-  else if (wave === 2) shiftMode = 1 + (cycle % 4);
-  else if (wave === 3) shiftMode = 7 + (cycle % 4);
-  else shiftMode = 5 + ((cycle * 2) % 6);
+  else if (wave === 2) shiftMode = (cycle % 2 === 0) ? (1 + (cycle % 4)) : 11;
+  else if (wave === 3) shiftMode = 7 + (cycle % 5); // 7, 8, 9, 10, 11
+  else shiftMode = 6 + ((cycle * 2) % 6);           // 6..11
 
   let stoneCount = 0;
   if (wave === 1 && lv >= 2) stoneCount = 2;
@@ -266,11 +314,8 @@ function getInfiniteLevelProfile(lv) {
   const minTypes = Math.max(12, Math.floor(cfg.types * 0.65));
   const typesCount = Math.min(42, Math.max(minTypes, Math.min(cfg.types, minTypes + cycle * 3 + wave)));
 
-  const tc = INF_TIME_CONFIGS[timeOptionIdx] || INF_TIME_CONFIGS[0];
-  let levelTime = 0;
-  if (tc.start > 0) {
-    levelTime = Math.max(tc.min, tc.start - (lv - 1) * tc.step);
-  }
+  const estPairs = countFormationPairs(formIdx, stoneCount);
+  const levelTime = calcInfiniteLevelTime(estPairs, lv);
 
   return { wave, cycle, formIdx, shiftMode, stoneCount, isGoldenWave, isMilestone, typesCount, levelTime };
 }
@@ -300,13 +345,14 @@ function initBoard(keepRemaining = false) {
     let giftPairs = 0;
 
     if (gameMode === 'classic') {
-      currentShiftMode = level;
-      currentFormationIdx = 0;
-      if (diffIdx >= 1 && level >= 6) {
-        stoneCount = (diffIdx >= 2 && level >= 9) ? 4 : 2;
+      currentShiftMode = Math.max(0, Math.min(LEVEL_MODES.length - 1, level - 1));
+      currentFormationIdx = 9; // 经典模式统一满盘方阵
+      formIdx = 9;
+      if (diffIdx >= 1 && level >= 7) {
+        stoneCount = (diffIdx >= 2 && level >= 10) ? 4 : 2;
       }
-      if (level >= 2) goldenPairs = (level >= 4) ? 2 : 1;
-      if (level >= 4) giftPairs = 1;
+      if (level >= 3) goldenPairs = (level >= 5) ? 2 : 1;
+      if (level >= 5) giftPairs = 1;
     } else {
       const prof = getInfiniteLevelProfile(level);
       currentShiftMode = prof.shiftMode;

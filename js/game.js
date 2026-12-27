@@ -81,16 +81,17 @@ function togglePause() {
 
 // ================= 技能解锁、上限与 UI 刷新 =================
 function calcSkillCap() {
-  const cleared = (gameMode === 'infinite') ? Math.max(0, level - 1) : level;
+  const cleared = Math.max(0, level - 1);
   return Math.min(9, 3 + Math.floor(cleared / 2));
 }
 
 function isSkillUnlocked(key) {
+  if (key === 'freeze' && maxTime === 0) return false;
   if (gameMode === 'infinite') return true;
-  if (key === 'undo' || key === 'eye') return true;
-  if (key === 'shuffle') return level >= 1;
-  if (key === 'match') return level >= 3;
-  if (key === 'bomb') return level >= 5;
+  if (key === 'eye' || key === 'shuffle') return true;
+  if (key === 'match') return level >= 4;
+  if (key === 'freeze') return level >= 6 && maxTime > 0;
+  if (key === 'bomb') return level >= 8;
   return false;
 }
 
@@ -100,6 +101,18 @@ function updateSkillUI() {
     const btn = document.getElementById(`skill-btn-${k}`);
     const badge = document.getElementById(`skill-badge-${k}`);
     if (!btn || !badge) return;
+
+    // 不限时模式下，时光冻结按钮始终保持变暗不可点击，且不解锁
+    if (k === 'freeze' && maxTime === 0) {
+      btn.style.display = 'flex';
+      btn.classList.remove('buy-mode');
+      btn.classList.add('skill-na');
+      btn.disabled = true;
+      badge.textContent = '无计时';
+      return;
+    }
+    btn.classList.remove('skill-na');
+
     const unlocked = isSkillUnlocked(k);
     btn.style.display = unlocked ? 'flex' : 'none';
     if (!unlocked) return;
@@ -138,10 +151,10 @@ function consumeSkillOrBuy(key) {
 }
 
 function useSkillByKey(key, player = 'p1') {
-  if (key === 'undo') return useSkillUndo(player);
   if (key === 'eye') return useSkillEye(player);
   if (key === 'shuffle') return useSkillShuffle(player);
   if (key === 'match') return useSkillMatch(player);
+  if (key === 'freeze') return useSkillFreeze(player);
   if (key === 'bomb') return useSkillBomb(player);
   return false;
 }
@@ -187,37 +200,25 @@ function useSkillShuffle(player = 'p1') {
   return true;
 }
 
-function useSkillUndo(player = 'p1') {
+function useSkillFreeze(player = 'p1') {
   if (paused || gameOver || linkAnimating || introLock || activeSkillAnim) return false;
-  if (undoStack.length === 0) {
-    playSFX('bad');
-    showToast('已回到本关最初状态，无需消耗', player);
+  if (maxTime <= 0) {
+    showToast('当前为不限时模式，无需冻结', player);
     return false;
   }
-  const res = consumeSkillOrBuy('undo', player);
+  if (freezeTimeLeft > 0) {
+    playSFX('bad');
+    showToast('正在冻结中', player);
+    return false;
+  }
+  const res = consumeSkillOrBuy('freeze', player);
   if (!res) return false;
 
   setBombMode(false, player);
-  const prev = undoStack.pop();
-  grid = prev.grid;
-  specialGrid = prev.specialGrid;
-  score = Math.max(0, prev.score - res.cost);
-  combo = prev.combo;
-
-  const currentUndoCount = skills.undo;
-  if (prev.skills) {
-    skills = { ...prev.skills, undo: currentUndoCount };
-  }
-  selected = null;
-  selectedP2 = null;
-  hintPair = null;
-  if (typeof ensureValidRemoteCursor === 'function') ensureValidRemoteCursor();
-  playSFX('undo');
-  updateHUD();
-  updateSkillUI();
-  lastStaticKey = '';
-  renderStaticBoard();
-  showToast(res.paid ? `消耗 ${res.cost} 分发动【时光倒流】！` : '时光倒流成功！已回退一步', player);
+  freezeTimeLeft = 15;
+  if (typeof setTimerFrozenUI === 'function') setTimerFrozenUI(true);
+  playSFX('magic');
+  showToast(res.paid ? `消耗 ${res.cost} 分发动【时光冻结】！时间停止 15 秒` : '时光冻结发动！倒计时停止 15 秒', player);
   saveAutoProgress();
   return true;
 }
@@ -322,13 +323,14 @@ let levelStartSnapshot = null;
 // ================= 游戏主流程：开局、点击消块、计分与过关结算 =================
 function startNewGame() {
   levelStartSnapshot = null;
-  level = (gameMode === 'infinite') ? 1 : 0;
+  level = 1;
   score = 0;
   skillCap = 3;
   if (gameMode === 'infinite') {
-    skills = { eye: 3, shuffle: 2, undo: 2, match: 1, bomb: 1 };
+    const noTimer = (INF_TIME_CONFIGS[timeOptionIdx] || INF_TIME_CONFIGS[0]).mult <= 0;
+    skills = { eye: 3, shuffle: 2, match: 1, freeze: noTimer ? 0 : 1, bomb: 1 };
   } else {
-    skills = { undo: 2, eye: 3, shuffle: 0, match: 0, bomb: 0 };
+    skills = { eye: 3, shuffle: 2, match: 0, freeze: 0, bomb: 0 };
   }
   gameOver = false;
   paused = false;
@@ -352,19 +354,25 @@ function startLevel() {
   shiftAnimToken++;
   activeShiftTiles = null;
   activeSkillAnim = null;
+  freezeTimeLeft = 0;
+  shiftCycleIdx = 0;
+  if (typeof setTimerFrozenUI === 'function') setTimerFrozenUI(false);
 
   const prevCap = skillCap;
   skillCap = calcSkillCap();
 
+  loadLevelBg(level);
+  initBoard(false);
+
   if (gameMode === 'classic') {
     maxTime = CLASSIC_TIME_OPTS[timeOptionIdx] || 0;
     timeLeft = maxTime;
-    if (level === 1 && skills.shuffle === 0) skills.shuffle = 2;
-    if (level === 3 && skills.match === 0) skills.match = 1;
-    if (level === 5 && skills.bomb === 0) skills.bomb = 1;
+    if (level === 4 && skills.match === 0) skills.match = 1;
+    if (level === 6 && maxTime > 0 && skills.freeze === 0) skills.freeze = 1;
+    if (level === 8 && skills.bomb === 0) skills.bomb = 1;
   } else {
-    const prof = getInfiniteLevelProfile(level);
-    maxTime = prof.levelTime;
+    const actualPairs = Math.floor(countRemaining() / 2);
+    maxTime = calcInfiniteLevelTime(actualPairs, level);
     timeLeft = maxTime;
   }
 
@@ -384,8 +392,6 @@ function startLevel() {
   pendingTileClickP1 = null; pendingTileClickP2 = null;
   particles = []; floatingTexts = [];
 
-  loadLevelBg(level);
-  initBoard(false);
   if (typeof resetRemoteCursorToBoard === 'function') resetRemoteCursorToBoard();
   resizeCanvas();
   updateHUD();
@@ -407,14 +413,14 @@ function triggerLevelIntro(capRaised = false) {
   let extraTip = '';
 
   if (gameMode === 'classic') {
-    descStr = `模式：${LEVEL_MODES[level]}`;
-    if (level === 1) extraTip = ' · 【妙手洗牌】技能已解锁！';
-    else if (level === 2) extraTip = ' · ★【金色加分牌】首次登场！';
-    else if (level === 3) extraTip = ' · 【神奇魔棒】技能已解锁！';
-    else if (level === 4) extraTip = ' · 【神秘礼盒牌】首次登场！';
-    else if (level === 5) extraTip = ' · 【幸运炸弹】技能已解锁！';
-    else if (level === 6 && diffIdx >= 1) extraTip = ' · 【障碍石块牌】首次登场！';
-    else if (level === 9 && diffIdx >= 2) extraTip = ' · 【障碍石块牌】增至 4 个！';
+    descStr = `模式：${LEVEL_MODES[Math.max(0, Math.min(LEVEL_MODES.length - 1, level - 1))]}`;
+    if (level === 3) extraTip = ' · ★【金色加分牌】首次登场！';
+    else if (level === 4) extraTip = ' · 【神奇魔棒】技能已解锁！';
+    else if (level === 5) extraTip = ' · 【神秘礼盒牌】首次登场！';
+    else if (level === 6 && maxTime > 0) extraTip = ' · 【时光冻结】技能已解锁！';
+    else if (level === 7 && diffIdx >= 1) extraTip = ' · 【障碍石块牌】首次登场！';
+    else if (level === 8) extraTip = ' · 【幸运炸弹】技能已解锁！';
+    else if (level === 10 && diffIdx >= 2) extraTip = ' · 【障碍石块牌】增至 4 个！';
   } else {
     const prof = getInfiniteLevelProfile(level);
     const formName = INF_FORMATIONS[prof.formIdx].name;
@@ -589,7 +595,7 @@ function handleTileClick(r, c, player = 'p1') {
         skills: { ...skills }
       });
 
-      const lvFactor = (gameMode === 'infinite') ? (1 + level * 0.4) : (level + 1);
+      const lvFactor = (gameMode === 'infinite') ? (1 + level * 0.4) : level;
       const baseGain = 10 * lvFactor + 10;
       let multiplier = 1 + (combo - 1) * 0.2;
 
@@ -702,15 +708,15 @@ function checkDeadlock() {
 function onLevelClear() {
   let winSfx = 'win2';
   if (gameMode === 'classic') {
-    if (level >= 10) winSfx = 'win3';
-    else winSfx = (level % 2 === 1) ? 'win1' : 'win2';
+    if (level >= 12) winSfx = 'win3';
+    else winSfx = (level % 2 === 0) ? 'win1' : 'win2';
   } else {
     if (level % 5 === 0) winSfx = 'win3';
     else winSfx = (level % 2 === 1) ? 'win1' : 'win2';
   }
   playSFX(winSfx);
 
-  const lvScale = (gameMode === 'infinite') ? level : (level + 1);
+  const lvScale = level;
   const clearBonus = lvScale * 200;
   const timeBonus = maxTime === 0 ? 100 * lvScale : Math.floor(timeLeft) * lvScale;
   score += clearBonus + timeBonus;
@@ -732,25 +738,26 @@ function onLevelClear() {
     extraGift = `<br><b style="color:#edd168">★ 3 星大礼包：${SKILL_META[rewardKey].name}+1、分数+200！</b>`;
   }
 
-  if (gameMode === 'classic' && level >= 10) {
+  if (gameMode === 'classic' && level >= 12) {
     updateSkillUI();
     saveRank(score, DIFFICULTIES[diffIdx].name, '经典-全部通关', 'classic');
-    triggerGameOver(`恭喜通关全部 11 关！评星：${starStr}${extraGift}<br>最终总分：${score}`, true);
+    triggerGameOver(`恭喜通关全部 12 关！评星：${starStr}${extraGift}<br>最终总分：${score}`, true);
     return;
   }
 
   let supplyText = '';
   if (gameMode === 'classic') {
-    const basicKey = (level % 2 === 0) ? 'eye' : 'shuffle';
+    const basicKey = (level % 2 === 1) ? 'eye' : 'shuffle';
     skills[basicKey] = Math.min(skillCap, (skills[basicKey] || 0) + 1);
     supplyText = `过关补给：${SKILL_META[basicKey].name} +1`;
-    if (level === 0) supplyText += '（下关解锁【妙手洗牌】！）';
-    else if (level === 2) supplyText += '（下关解锁【神奇魔棒】！）';
-    else if (level === 4) supplyText += '（下关解锁【幸运炸弹】！）';
+    if (level === 3) supplyText += '（下关解锁【神奇魔棒】！）';
+    else if (level === 5 && maxTime > 0) supplyText += '（下关解锁【时光冻结】！）';
+    else if (level === 7) supplyText += '（下关解锁【幸运炸弹】！）';
   } else {
     const prof = getInfiniteLevelProfile(level);
     if (prof.isMilestone) {
-      const sKey = SKILL_KEYS[Math.floor(Math.random() * SKILL_KEYS.length)];
+      const unlocked = SKILL_KEYS.filter(k => isSkillUnlocked(k));
+      const sKey = unlocked[Math.floor(Math.random() * unlocked.length)] || 'eye';
       skills[sKey] = Math.min(skillCap, (skills[sKey] || 0) + 1);
       score += 300;
       supplyText = `<b style="color:#7dd3fc">里程碑补给：${SKILL_META[sKey].name} +1、分数 +300！</b>`;
@@ -827,10 +834,12 @@ function saveAutoProgress() {
       timeOptionIdx,
       level,
       currentShiftMode,
+      shiftCycleIdx,
       currentFormationIdx,
       score,
       maxTime,
       timeLeft,
+      freezeTimeLeft,
       combo,
       maxLevelCombo,
       skillCap,
@@ -857,10 +866,12 @@ function saveTransitionProgress() {
       timeOptionIdx,
       level,
       currentShiftMode,
+      shiftCycleIdx,
       currentFormationIdx,
       score,
       maxTime,
       timeLeft,
+      freezeTimeLeft,
       combo,
       maxLevelCombo,
       skillCap,
@@ -965,7 +976,7 @@ function resumeAutoSave(d) {
   rows = cfg.rows;
   score = d.score;
   skillCap = d.skillCap || calcSkillCap();
-  skills = d.skills ? { ...d.skills } : { undo: 2, eye: 3, shuffle: 0, match: 0, bomb: 0 };
+  skills = d.skills ? { ...d.skills } : { eye: 3, shuffle: 2, match: 0, freeze: 0, bomb: 0 };
 
   gameOver = false;
   paused = false;
@@ -1018,9 +1029,12 @@ function resumeAutoSave(d) {
   // —— 普通中途存档：以下为原有棋盘恢复逻辑（从这里开始保持不变）——
   level = d.level;
   currentShiftMode = d.currentShiftMode || 0;
-  currentFormationIdx = d.currentFormationIdx || 0;
+  shiftCycleIdx = d.shiftCycleIdx || 0;
+  currentFormationIdx = (typeof d.currentFormationIdx === 'number') ? d.currentFormationIdx : 9;
   maxTime = d.maxTime;
   timeLeft = d.maxTime > 0 ? Math.max(3, d.timeLeft) : 0;
+  freezeTimeLeft = (d.maxTime > 0 && d.freezeTimeLeft > 0) ? d.freezeTimeLeft : 0;
+  if (typeof setTimerFrozenUI === 'function') setTimerFrozenUI(freezeTimeLeft > 0);
   combo = d.combo || 0;
   maxLevelCombo = d.maxLevelCombo || 0;
   lastMatchTime = 0;

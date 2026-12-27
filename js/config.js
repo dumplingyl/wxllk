@@ -20,43 +20,45 @@ const THEMES = {
 };
 const THEME_ORDER = ['pokemon', 'greece', 'sushi', 'kawai'];
 
-// 经典模式 11 关（第 0~10 关）对应的消除后滑动规则
+// 经典模式 12 关（第 1~12 关）对应的消除后滑动规则
 const LEVEL_MODES = [
   '不变化', '向下', '向左', '上下分离', '左右分离',
-  '上下集中', '左右集中', '上左下右', '左下右上', '向外扩散', '向内集中'
+  '上下集中', '左右集中', '上左下右', '左下右上', '向外扩散', '向内集中', '四向轮换'
 ];
 
 // 经典模式 4 档时间限制（秒，0 表示不限时）
 const CLASSIC_TIME_OPTS = [360, 480, 600, 0];
 
-// 无限模式 4 档时间参数：初始秒数、最低保底秒数、每关递减步长
+// 无限模式 4 档时间参数：倍率（0 表示不限时）、保底绝对下限（秒）
 const INF_TIME_CONFIGS = [
-  { start: 125,  min: 80,  step: 3 },
-  { start: 155, min: 100,  step: 3 },
-  { start: 185, min: 120, step: 3 },
-  { start: 0,   min: 0,   step: 0 }
+  { mult: 0.90, absMin: 65, step: 2 }, // 短
+  { mult: 1.15, absMin: 80, step: 2 }, // 中
+  { mult: 1.40, absMin: 95, step: 2 }, // 长
+  { mult: 0,    absMin: 0,  step: 0 }  // 无
 ];
 
-// 无限模式 8 种棋盘阵型名称
+// 无限模式 10 种棋盘阵型名称（按难度递增，满盘方阵排第 10）
 const INF_FORMATIONS = [
-  { name: '满盘方阵' },
+  { name: '十字通途' },
   { name: '回字迷宫' },
   { name: '左右双岛' },
   { name: '上下双层' },
   { name: '八角阵型' },
   { name: '沙漏阵型' },
-  { name: '十字通途' },
-  { name: '双窗格局' }
+  { name: '双窗格局' },
+  { name: '钻石菱形' },
+  { name: '双洞廊桥' },
+  { name: '满盘方阵' }
 ];
 
 // 5 大技能顺序、名称与次数耗尽后的积分购买价格
-const SKILL_KEYS = ['undo', 'eye', 'shuffle', 'match', 'bomb'];
+const SKILL_KEYS = ['eye', 'shuffle', 'match', 'freeze', 'bomb'];
 const SKILL_META = {
-  undo:    { name: '时光倒流', price: 80 },
-  eye:     { name: '透视之眼', price: 150 },
-  shuffle: { name: '妙手洗牌', price: 250 },
-  match:   { name: '神奇魔棒', price: 400 },
-  bomb:    { name: '幸运炸弹', price: 650 }
+  eye:     { name: '透视之眼', price: 120 },
+  shuffle: { name: '妙手洗牌', price: 240 },
+  match:   { name: '神奇魔棒', price: 380 },
+  freeze:  { name: '时光冻结', price: 460 },
+  bomb:    { name: '幸运炸弹', price: 680 }
 };
 
 // 根据难度与关卡生成方块立体底色与阴影配色（HSL 随关卡渐变）
@@ -90,17 +92,19 @@ let cursorStyle = 0;
 
 // 局内进度与状态
 let inGame = false;
-let level = 0;
+let level = 1;
 let currentShiftMode = 0;
+let shiftCycleIdx = 0; // 四向轮换模式计数器（0=左 1=上 2=右 3=下）
 let currentFormationIdx = 0;
 let score = 0;
 let maxTime = 360;
 let timeLeft = 360;
+let freezeTimeLeft = 0; // 时光冻结剩余秒数
 let paused = false;
 let gameOver = false;
 
 // 技能与连击
-let skills = { eye: 3, shuffle: 2, undo: 0, match: 0, bomb: 0 };
+let skills = { eye: 3, shuffle: 2, match: 0, freeze: 0, bomb: 0 };
 let skillCap = 3;
 let bombMode = false;
 let activeSkillAnim = null;

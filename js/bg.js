@@ -1285,7 +1285,7 @@ function loadLevelBg(lv) {
     currentBgSceneIdx = nextIdx;
     lastInfBgIdx = nextIdx;
   } else {
-    currentBgSceneIdx = Math.max(0, currentBgLevel | 0) % 11;
+    currentBgSceneIdx = Math.max(0, (currentBgLevel | 0) - 1) % 12;
   }
   bgCanvas.width = 1;
   bgCanvas.height = 1;

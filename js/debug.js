@@ -10,7 +10,7 @@ function buildDebugLevelOptions() {
   const sel = document.getElementById('debug-level-select');
   if (!sel) return;
   if (gameMode === 'classic') {
-    sel.innerHTML = LEVEL_MODES.map((m, i) => `<option value="${i}">经典 第${i}关 (${m})</option>`).join('');
+    sel.innerHTML = LEVEL_MODES.map((m, i) => `<option value="${i + 1}">经典 第${i + 1}关 (${m})</option>`).join('');
   } else {
     let html = '';
     for (let lv = 1; lv <= 25; lv++) {
@@ -38,11 +38,12 @@ function debugSwitchMode(mode) {
     stopTitleBgm();
   }
   applyGameScreenTheme();
-  level = (gameMode === 'infinite') ? 1 : 0;
+  level = 1;
   paused = false;
   gameOver = false;
   if (gameMode === 'infinite') {
-    skills = { eye: 3, shuffle: 2, undo: 2, match: 1, bomb: 1 };
+    const noTimer = (INF_TIME_CONFIGS[timeOptionIdx] || INF_TIME_CONFIGS[0]).mult <= 0;
+    skills = { eye: 3, shuffle: 2, match: 1, freeze: noTimer ? 0 : 1, bomb: 1 };
   }
   startLevel();
 }
@@ -57,15 +58,16 @@ function debugJumpLevel(lv) {
     stopTitleBgm();
   }
   applyGameScreenTheme();
-  level = (gameMode === 'classic') ? Math.max(0, Math.min(10, lv)) : Math.max(1, lv);
+  level = (gameMode === 'classic') ? Math.max(1, Math.min(LEVEL_MODES.length, lv)) : Math.max(1, lv);
   paused = false;
   gameOver = false;
   if (gameMode === 'infinite') {
+    const noTimer = (INF_TIME_CONFIGS[timeOptionIdx] || INF_TIME_CONFIGS[0]).mult <= 0;
     skills = {
       eye: Math.max(skills.eye, 2),
       shuffle: Math.max(skills.shuffle, 2),
-      undo: Math.max(skills.undo, 2),
       match: Math.max(skills.match, 1),
+      freeze: noTimer ? 0 : Math.max(skills.freeze, 1),
       bomb: Math.max(skills.bomb, 1)
     };
   }

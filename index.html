@@ -129,7 +129,7 @@
   <div id="hud">
     <div class="hud-left">
       <span class="hud-item"><span class="hud-lbl">难度</span><span id="ui-diff" class="hud-val">I</span></span>
-      <span class="hud-item"><span class="hud-lbl">关卡</span><span id="ui-level" class="hud-val">0</span></span>
+      <span class="hud-item"><span class="hud-lbl">关卡</span><span id="ui-level" class="hud-val">1</span></span>
     </div>
     <div class="hud-center">
       <div id="timer-box"><div id="timer-bar"></div></div>
@@ -178,23 +178,7 @@
 
     <!-- 右侧 5 大技能栏：16:9 右侧竖排；4:3 下底部居中横排 -->
     <div id="right-skills">
-      <!-- 1. 时光倒流（默认解锁，80分） -->
-      <button class="floating-skill-btn" id="skill-btn-undo" onclick="useSkillUndo()">
-        <span class="f-skill-icon">
-          <svg width="36" height="36" viewBox="0 0 48 48">
-            <rect x="11" y="6" width="26" height="4" rx="2" fill="#fbbf24"/>
-            <rect x="11" y="38" width="26" height="4" rx="2" fill="#fbbf24"/>
-            <path d="M14 10 L34 10 L26 23 L34 38 L14 38 L22 23 Z" fill="rgba(186, 230, 253, 0.25)" stroke="#7dd3fc" stroke-width="2.2" stroke-linejoin="round"/>
-            <path d="M17 12 L31 12 L24 21 Z" fill="#fde047"/>
-            <path d="M17 36 L31 36 L24 29 Z" fill="#f59e0b"/>
-            <line x1="24" y1="23" x2="24" y2="31" stroke="#fde047" stroke-width="2"/>
-          </svg>
-        </span>
-        <span class="f-skill-name">时光倒流</span>
-        <span class="f-skill-badge" id="skill-badge-undo">2</span>
-      </button>
-
-      <!-- 2. 透视之眼（默认解锁，150分） -->
+      <!-- 1. 透视之眼（默认解锁，120分） -->
       <button class="floating-skill-btn" id="skill-btn-eye" onclick="useSkillEye()">
         <span class="f-skill-icon">
           <svg width="36" height="36" viewBox="0 0 48 48">
@@ -208,7 +192,7 @@
         <span class="f-skill-badge" id="skill-badge-eye">3</span>
       </button>
 
-      <!-- 3. 妙手洗牌（经典第1关解锁，250分） -->
+      <!-- 2. 妙手洗牌（默认解锁，240分） -->
       <button class="floating-skill-btn" id="skill-btn-shuffle" onclick="useSkillShuffle()">
         <span class="f-skill-icon">
           <svg width="36" height="36" viewBox="0 0 48 48">
@@ -227,10 +211,10 @@
           </svg>
         </span>
         <span class="f-skill-name">妙手洗牌</span>
-        <span class="f-skill-badge" id="skill-badge-shuffle">0</span>
+        <span class="f-skill-badge" id="skill-badge-shuffle">2</span>
       </button>
 
-      <!-- 4. 神奇魔棒（经典第3关解锁，400分） -->
+      <!-- 3. 神奇魔棒（经典第4关解锁，380分） -->
       <button class="floating-skill-btn" id="skill-btn-match" onclick="useSkillMatch()">
         <span class="f-skill-icon">
           <svg width="36" height="36" viewBox="0 0 48 48">
@@ -245,7 +229,31 @@
         <span class="f-skill-badge" id="skill-badge-match">0</span>
       </button>
 
-      <!-- 5. 幸运炸弹（经典第5关解锁，650分） -->
+      <!-- 4. 时光冻结（经典第6关解锁，460分，不限时模式不可用） -->
+      <button class="floating-skill-btn" id="skill-btn-freeze" onclick="useSkillFreeze()">
+        <span class="f-skill-icon">
+          <svg width="36" height="36" viewBox="0 0 48 48">
+            <g stroke="#e0f2fe" stroke-width="3" stroke-linecap="round">
+              <line x1="24" y1="6" x2="24" y2="42"/>
+              <line x1="8.4" y1="15" x2="39.6" y2="33"/>
+              <line x1="39.6" y1="15" x2="8.4" y2="33"/>
+            </g>
+            <g stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none">
+              <polyline points="19,11 24,15 29,11"/>
+              <polyline points="19,37 24,33 29,37"/>
+              <polyline points="11.5,21.5 16.5,19.5 15.5,14"/>
+              <polyline points="32.5,34 31.5,28.5 36.5,26.5"/>
+              <polyline points="32.5,14 31.5,19.5 36.5,21.5"/>
+              <polyline points="11.5,26.5 16.5,28.5 15.5,34"/>
+            </g>
+            <circle cx="24" cy="24" r="4" fill="#bae6fd" stroke="#ffffff" stroke-width="1.8"/>
+          </svg>
+        </span>
+        <span class="f-skill-name">时光冻结</span>
+        <span class="f-skill-badge" id="skill-badge-freeze">0</span>
+      </button>
+
+      <!-- 5. 幸运炸弹（经典第8关解锁，680分） -->
       <button class="floating-skill-btn" id="skill-btn-bomb" onclick="useSkillBomb()">
         <span class="f-skill-icon">
           <svg width="36" height="36" viewBox="0 0 48 48">
@@ -265,7 +273,7 @@
 
 <!-- ==================== 3. 浮层、弹窗与调试面板 ==================== -->
 <div id="intro-banner">
-  <div id="intro-title">第 0 关</div>
+  <div id="intro-title">第 1 关</div>
   <div id="intro-desc">模式：不变化</div>
 </div>
 
