@@ -1,0 +1,703 @@
+// ================= 1P 鼠标触屏 + 2P 遥控器双输入独立控制 =================
+let lastJsInputAt = 0;
+let lastNativeTriggerAt = 0;
+let lastNativeCanvasAt = 0;
+let touchActive = false;
+let lastTouchEndAt = 0;
+let lastMousePos = { x: -1, y: -1 };
+
+function markP1Active() {
+  p1LastActiveAt = Date.now();
+}
+
+function findButton(el) {
+  while (el && el.tagName !== 'BUTTON') el = el.parentNode;
+  return (el && el.tagName === 'BUTTON') ? el : null;
+}
+
+function isInteractiveScrollOrSelect(el) {
+  if (!el) return false;
+  if (el.tagName === 'SELECT' || el.tagName === 'OPTION' || el.tagName === 'INPUT') return true;
+  if (el.closest && el.closest('#rank-list')) return true;
+  return false;
+}
+
+function findVisibleButtonByPos(cx, cy) {
+  const btns = document.querySelectorAll('button');
+  for (let i = btns.length - 1; i >= 0; i--) {
+    const b = btns[i];
+    if (b.disabled) continue;
+    const r = b.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    if (cx >= r.left - 4 && cx <= r.right + 4 && cy >= r.top - 4 && cy <= r.bottom + 4) {
+      return b;
+    }
+  }
+  return null;
+}
+
+function triggerButtonOnce(btn, evt) {
+  if (!btn || btn.disabled || typeof btn.onclick !== 'function') return;
+  const now = Date.now();
+  if (btn._lastTriggeredAt && (now - btn._lastTriggeredAt < 260)) return;
+  btn._lastTriggeredAt = now;
+  btn._downAt = now;
+  btn.onclick.call(btn, evt);
+}
+
+function getActiveModalScope(targetEl) {
+  const openModals = document.querySelectorAll('.modal-mask.show');
+  if (openModals.length === 0) return null;
+  const hitModal = (targetEl && targetEl.closest) ? targetEl.closest('.modal-mask.show') : null;
+  return hitModal || openModals[openModals.length - 1];
+}
+
+// ================= 1P 触屏与鼠标逻辑 =================
+document.addEventListener('touchstart', (e) => {
+  lastJsInputAt = Date.now();
+  markP1Active();
+  touchActive = true;
+  if (!e.changedTouches || e.changedTouches.length === 0) return;
+  if (e.touches && e.touches.length > 1) return;
+
+  const t = e.changedTouches[0];
+  const cx = t.clientX;
+  const cy = t.clientY;
+  const target = document.elementFromPoint(cx, cy) || e.target;
+
+  if (isInteractiveScrollOrSelect(target)) return;
+  if (e.cancelable) e.preventDefault();
+
+  const modalScope = getActiveModalScope(target);
+  if (modalScope) {
+    let btn = findButton(target);
+    if (!btn) btn = findVisibleButtonByPos(cx, cy);
+    if (btn && modalScope.contains(btn)) {
+      triggerButtonOnce(btn, e);
+    }
+    return;
+  }
+
+  if (target === bgCanvasEl) {
+    lastNativeCanvasAt = Date.now();
+    markCanvasMouseDown();
+    triggerCanvasAt(cx, cy);
+    return;
+  }
+
+  let btn = findButton(target);
+  if (!btn) btn = findVisibleButtonByPos(cx, cy);
+  if (btn) triggerButtonOnce(btn, e);
+}, { passive: false, capture: true });
+
+function onTouchFinish() {
+  touchActive = false;
+  lastTouchEndAt = Date.now();
+  lastJsInputAt = Date.now();
+}
+document.addEventListener('touchend', onTouchFinish, { passive: true, capture: true });
+document.addEventListener('touchcancel', onTouchFinish, { passive: true, capture: true });
+
+window.onNativePress = function(kind, rx, ry) {
+  if (!window.AndroidApp) return;
+  const now0 = Date.now();
+  if (now0 - lastNativeTriggerAt < 150) return;
+  lastNativeTriggerAt = now0;
+  setTimeout(() => {
+    if (touchActive || (Date.now() - lastTouchEndAt < 450)) return;
+    if (Date.now() - lastJsInputAt > 95) {
+      lastJsInputAt = Date.now();
+      markP1Active();
+      const cx = rx * window.innerWidth;
+      const cy = ry * window.innerHeight;
+      const el = document.elementFromPoint(cx, cy);
+
+      const modalScope = getActiveModalScope(el);
+      if (modalScope) {
+        let btn = findButton(el);
+        if (!btn) btn = findVisibleButtonByPos(cx, cy);
+        if (btn && modalScope.contains(btn)) triggerButtonOnce(btn);
+        return;
+      }
+
+      if (el === bgCanvasEl) {
+        lastNativeCanvasAt = Date.now();
+        markCanvasMouseDown();
+        triggerCanvasAt(cx, cy);
+      } else {
+        let btn = findButton(el);
+        if (!btn) btn = findVisibleButtonByPos(cx, cy);
+        if (btn) triggerButtonOnce(btn);
+      }
+    }
+  }, 70);
+};
+
+document.addEventListener('mousedown', (e) => {
+  if (touchActive || (Date.now() - lastTouchEndAt < 450)) {
+    if (!isInteractiveScrollOrSelect(e.target)) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+    return;
+  }
+  lastJsInputAt = Date.now();
+  markP1Active();
+  if (e.button !== 0) return;
+
+  const modalScope = getActiveModalScope(e.target);
+  if (modalScope) {
+    let btn = findButton(e.target);
+    if (!btn) btn = findVisibleButtonByPos(e.clientX, e.clientY);
+    if (btn && modalScope.contains(btn)) {
+      triggerButtonOnce(btn, e);
+    } else {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+    return;
+  }
+
+  if (e.target === bgCanvasEl) {
+    if (Date.now() - lastNativeCanvasAt < 250) {
+      markCanvasMouseDown();
+      e.stopImmediatePropagation();
+    }
+    return;
+  }
+  let btn = findButton(e.target);
+  if (!btn) btn = findVisibleButtonByPos(e.clientX, e.clientY);
+  if (btn) triggerButtonOnce(btn, e);
+}, true);
+
+document.addEventListener('click', (e) => {
+  if (touchActive || (Date.now() - lastTouchEndAt < 450)) {
+    if (!isInteractiveScrollOrSelect(e.target)) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+    return;
+  }
+  lastJsInputAt = Date.now();
+
+  const modalScope = getActiveModalScope(e.target);
+  if (modalScope) {
+    let btn = findButton(e.target);
+    if (!btn) btn = findVisibleButtonByPos(e.clientX, e.clientY);
+    if (!btn || !modalScope.contains(btn)) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      return;
+    }
+    if ((btn._downAt && (Date.now() - btn._downAt < 1500)) ||
+        (btn._lastTriggeredAt && (Date.now() - btn._lastTriggeredAt < 260))) {
+      btn._downAt = 0;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+    return;
+  }
+
+  let btn = findButton(e.target);
+  if (!btn && e.target !== bgCanvasEl) btn = findVisibleButtonByPos(e.clientX, e.clientY);
+  if (btn) {
+    if ((btn._downAt && (Date.now() - btn._downAt < 1500)) ||
+        (btn._lastTriggeredAt && (Date.now() - btn._lastTriggeredAt < 260))) {
+      btn._downAt = 0;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  }
+}, true);
+
+let canvasMouseDownHandled = false;
+let canvasMouseDownTimer = null;
+
+function markCanvasMouseDown() {
+  canvasMouseDownHandled = true;
+  clearTimeout(canvasMouseDownTimer);
+  canvasMouseDownTimer = setTimeout(() => { canvasMouseDownHandled = false; }, 1500);
+}
+
+function triggerCanvasAt(clientX, clientY) {
+  const rect = bgCanvasEl.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const logicW = boardLogicW || rect.width;
+  const logicH = boardLogicH || rect.height;
+  const x = (clientX - rect.left) * (logicW / rect.width) - offsetX;
+  const y = (clientY - rect.top) * (logicH / rect.height) - offsetY;
+  const c = Math.floor(x / tileW) + 1;
+  const r = Math.floor(y / tileH) + 1;
+  handleTileClick(r, c, 'p1');
+}
+
+bgCanvasEl.addEventListener('mousedown', (e) => {
+  if (touchActive || (Date.now() - lastTouchEndAt < 450)) return;
+  if (e.button !== 0) return;
+  markCanvasMouseDown();
+  triggerCanvasAt(e.clientX, e.clientY);
+});
+
+bgCanvasEl.addEventListener('click', (e) => {
+  if (touchActive || (Date.now() - lastTouchEndAt < 450)) return;
+  if (canvasMouseDownHandled) {
+    canvasMouseDownHandled = false;
+    clearTimeout(canvasMouseDownTimer);
+    return;
+  }
+  triggerCanvasAt(e.clientX, e.clientY);
+});
+
+bgCanvasEl.addEventListener('mousemove', (e) => {
+  if (Math.abs(e.clientX - lastMousePos.x) > 3 || Math.abs(e.clientY - lastMousePos.y) > 3) {
+    lastMousePos = { x: e.clientX, y: e.clientY };
+    markP1Active();
+  }
+  if (!inGame || paused || gameOver) return;
+  if (touchActive || (Date.now() - lastTouchEndAt < 450)) return;
+  const rect = bgCanvasEl.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const logicW = boardLogicW || rect.width;
+  const logicH = boardLogicH || rect.height;
+  const x = (e.clientX - rect.left) * (logicW / rect.width) - offsetX;
+  const y = (e.clientY - rect.top) * (logicH / rect.height) - offsetY;
+  const c = Math.floor(x / tileW) + 1;
+  const r = Math.floor(y / tileH) + 1;
+
+  if (r >= 1 && r <= rows && c >= 1 && c <= cols && grid[r] && grid[r][c] > 0) {
+    if (hoverTile.r !== r || hoverTile.c !== c) {
+      hoverTile = { r, c };
+      lastFxRenderT = 0;
+    }
+  } else {
+    if (hoverTile.r !== -1) {
+      hoverTile = { r: -1, c: -1 };
+      lastFxRenderT = 0;
+    }
+  }
+});
+
+bgCanvasEl.addEventListener('mouseleave', () => {
+  if (hoverTile.r !== -1) {
+    hoverTile = { r: -1, c: -1 };
+    lastFxRenderT = 0;
+  }
+});
+
+// ================= 2P 电视遥控器独立导航与棋盘移动 =================
+let remoteFocusedEl = null;
+let lastTitleFocusedEl = null;
+
+function setRemoteFocusedEl(el) {
+  if (remoteFocusedEl && remoteFocusedEl !== el) {
+    remoteFocusedEl.classList.remove('remote-focus');
+  }
+  remoteFocusedEl = el || null;
+  if (remoteFocusedEl) {
+    remoteFocusedEl.classList.add('remote-focus');
+    if (!inGame && remoteFocusedEl.closest && remoteFocusedEl.closest('#title-screen')) {
+      lastTitleFocusedEl = remoteFocusedEl;
+    }
+  }
+}
+
+function getVisibleButtons(containerSelector) {
+  const root = containerSelector ? document.querySelector(containerSelector) : document;
+  if (!root) return [];
+  const all = root.querySelectorAll('button');
+  const res = [];
+  for (let i = 0; i < all.length; i++) {
+    const b = all[i];
+    const st = window.getComputedStyle(b);
+    if (st.display === 'none' || st.visibility === 'hidden') continue;
+    const r = b.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) res.push(b);
+  }
+  return res;
+}
+
+function getModalButtons(modalEl) {
+  if (!modalEl) return [];
+  const all = modalEl.querySelectorAll('button');
+  const res = [];
+  for (let i = 0; i < all.length; i++) {
+    const b = all[i];
+    const st = window.getComputedStyle(b);
+    if (st.display !== 'none' && st.visibility !== 'hidden' && !b.disabled) {
+      res.push(b);
+    }
+  }
+  return res;
+}
+
+// 监听弹窗显示/隐藏：打开时自动聚焦首个按钮，关闭后自动归位焦点
+function syncRemoteOnModalChange() {
+  if (!remoteActive) return;
+  const openModal = getActiveModalScope(null);
+  if (openModal) {
+    const modalBtns = getModalButtons(openModal);
+    if (modalBtns.length && (!remoteFocusedEl || modalBtns.indexOf(remoteFocusedEl) === -1)) {
+      setRemoteFocusedEl(modalBtns[0]);
+    }
+  } else if (inGame) {
+    if (!paused && !gameOver) enterRemoteZone('board');
+  } else {
+    const titleBtns = getVisibleButtons('#title-screen');
+    if (lastTitleFocusedEl && titleBtns.indexOf(lastTitleFocusedEl) !== -1) {
+      setRemoteFocusedEl(lastTitleFocusedEl);
+    } else if (titleBtns.length) {
+      const startBtn = document.querySelector('#title-screen .big-start');
+      setRemoteFocusedEl(startBtn || titleBtns[0]);
+    }
+  }
+}
+
+if (typeof MutationObserver === 'function') {
+  const modalObserver = new MutationObserver(() => {
+    syncRemoteOnModalChange();
+  });
+  document.querySelectorAll('.modal-mask').forEach(el => {
+    modalObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+}
+
+function getTitleRows() {
+  const rowsList = [];
+  const otaBtn = document.getElementById('btn-ota-update');
+  if (otaBtn && window.getComputedStyle(otaBtn).display !== 'none') {
+    rowsList.push([otaBtn]);
+  }
+  const selectors = [
+    '.mode-switch-row button',
+    '#title-diff-opts button',
+    '#title-time-opts button',
+    '#title-theme-opts button',
+    '#title-audio-opts button',
+    '.title-actions button'
+  ];
+  for (let i = 0; i < selectors.length; i++) {
+    const list = Array.from(document.querySelectorAll('#title-screen ' + selectors[i])).filter(b => {
+      const st = window.getComputedStyle(b);
+      return st.display !== 'none' && st.visibility !== 'hidden';
+    });
+    if (list.length) rowsList.push(list);
+  }
+  return rowsList;
+}
+
+function moveTitleFocus(dir) {
+  const rowsList = getTitleRows();
+  if (!rowsList.length) return;
+  let rIdx = -1, cIdx = -1;
+  for (let r = 0; r < rowsList.length; r++) {
+    const idx = rowsList[r].indexOf(remoteFocusedEl);
+    if (idx !== -1) { rIdx = r; cIdx = idx; break; }
+  }
+  if (rIdx === -1) {
+    const startBtn = document.querySelector('#title-screen .big-start');
+    setRemoteFocusedEl(startBtn || rowsList[0][0]);
+    return;
+  }
+
+  if (dir === 'left') {
+    if (cIdx > 0) setRemoteFocusedEl(rowsList[rIdx][cIdx - 1]);
+    return;
+  }
+  if (dir === 'right') {
+    if (cIdx < rowsList[rIdx].length - 1) setRemoteFocusedEl(rowsList[rIdx][cIdx + 1]);
+    return;
+  }
+
+  const nextR = (dir === 'up') ? (rIdx - 1) : (rIdx + 1);
+  if (nextR < 0 || nextR >= rowsList.length) return;
+
+  const curRect = remoteFocusedEl.getBoundingClientRect();
+  const curCx = curRect.left + curRect.width * 0.5;
+  const targetRow = rowsList[nextR];
+  let best = targetRow[0];
+  let bestDist = Infinity;
+  for (let i = 0; i < targetRow.length; i++) {
+    const tr = targetRow[i].getBoundingClientRect();
+    const d = Math.abs((tr.left + tr.width * 0.5) - curCx);
+    if (d < bestDist) { bestDist = d; best = targetRow[i]; }
+  }
+  setRemoteFocusedEl(best);
+}
+
+function isTileCellOccupied(r, c) {
+  return r >= 1 && r <= rows && c >= 1 && c <= cols && grid[r] && grid[r][c] > 0;
+}
+
+function resetRemoteCursorToBoard() {
+  remoteFocusZone = 'board';
+  remoteCursor = { r: -1, c: -1 };
+  setRemoteFocusedEl(null);
+  ensureValidRemoteCursor();
+}
+
+function ensureValidRemoteCursor() {
+  if (!inGame || !grid || !grid.length) return;
+  if (isTileCellOccupied(remoteCursor.r, remoteCursor.c)) return;
+  const sr = (remoteCursor.r >= 1 && remoteCursor.r <= rows) ? remoteCursor.r : 1;
+  const sc = (remoteCursor.c >= 1 && remoteCursor.c <= cols) ? remoteCursor.c : 1;
+  let best = null;
+  let bestD = Infinity;
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      if (isTileCellOccupied(r, c)) {
+        const d = Math.abs(r - sr) * 1.1 + Math.abs(c - sc);
+        if (d < bestD) { bestD = d; best = { r, c }; }
+      }
+    }
+  }
+  remoteCursor = best || { r: -1, c: -1 };
+  lastFxRenderT = 0;
+}
+
+function getVisibleSkillButtons() {
+  const res = [];
+  for (let i = 0; i < SKILL_KEYS.length; i++) {
+    const k = SKILL_KEYS[i];
+    const btn = document.getElementById(`skill-btn-${k}`);
+    if (btn && btn.style.display !== 'none') res.push({ key: k, btn });
+  }
+  return res;
+}
+
+function getVisibleLeftButtons() {
+  return getVisibleButtons('#left-controls');
+}
+
+function enterRemoteZone(zone) {
+  remoteFocusZone = zone;
+  if (zone === 'board') {
+    setRemoteFocusedEl(null);
+    ensureValidRemoteCursor();
+  } else if (zone === 'right') {
+    const list = getVisibleSkillButtons();
+    if (!list.length) { enterRemoteZone('board'); return; }
+    remoteSkillIdx = Math.max(0, Math.min(list.length - 1, remoteSkillIdx));
+    setRemoteFocusedEl(list[remoteSkillIdx].btn);
+  } else if (zone === 'left') {
+    const list = getVisibleLeftButtons();
+    if (!list.length) { enterRemoteZone('board'); return; }
+    remoteLeftIdx = Math.max(0, Math.min(list.length - 1, remoteLeftIdx));
+    setRemoteFocusedEl(list[remoteLeftIdx]);
+  }
+  lastFxRenderT = 0;
+}
+
+// 棋盘移动：优先前方方向加权最近格（兼顾隔1格直行连续性与残局就近跳转），前方无格时按同规则环绕
+function moveRemoteOnBoard(dir) {
+  ensureValidRemoteCursor();
+  const r = remoteCursor.r, c = remoteCursor.c;
+  if (r < 1 || c < 1) return;
+
+  function findBestIn(isWrap) {
+    let best = null;
+    let bestScore = Infinity;
+    let bestSec = Infinity;
+    let bestPri = Infinity;
+
+    for (let rr = 1; rr <= rows; rr++) {
+      for (let cc = 1; cc <= cols; cc++) {
+        if (!isTileCellOccupied(rr, cc)) continue;
+        let pri = -1, sec = 0;
+
+        if (dir === 'right') {
+          if (!isWrap) { if (cc <= c) continue; pri = cc - c; }
+          else { if (cc > c) continue; pri = (cols - c) + cc; }
+          sec = Math.abs(rr - r);
+        } else if (dir === 'left') {
+          if (!isWrap) { if (cc >= c) continue; pri = c - cc; }
+          else { if (cc < c) continue; pri = c + (cols - cc); }
+          sec = Math.abs(rr - r);
+        } else if (dir === 'down') {
+          if (!isWrap) { if (rr <= r) continue; pri = rr - r; }
+          else { if (rr > r) continue; pri = (rows - r) + rr; }
+          sec = Math.abs(cc - c);
+        } else if (dir === 'up') {
+          if (!isWrap) { if (rr >= r) continue; pri = r - rr; }
+          else { if (rr < r) continue; pri = r + (rows - rr); }
+          sec = Math.abs(cc - c);
+        }
+
+        const score = pri + sec * 1.4;
+        if (score < bestScore - 1e-6 ||
+            (Math.abs(score - bestScore) <= 1e-6 && (sec < bestSec || (sec === bestSec && pri < bestPri)))) {
+          bestScore = score;
+          bestSec = sec;
+          bestPri = pri;
+          best = { r: rr, c: cc };
+        }
+      }
+    }
+    return best;
+  }
+
+  const target = findBestIn(false) || findBestIn(true);
+  if (target) {
+    remoteCursor = target;
+    lastFxRenderT = 0;
+  }
+}
+
+window.onRemoteKey = function(key, isRepeat) {
+  if (!window.AndroidApp) return;
+  remoteActive = true;
+  p2LastActiveAt = Date.now();
+  document.body.classList.add('remote-mode');
+  if (typeof ensureAudioCtx === 'function') ensureAudioCtx();
+
+  // 1. 优先处理已打开的弹窗
+  const openModal = getActiveModalScope(null);
+  if (openModal) {
+    if (key === 'back') {
+      if (openModal.id === 'modal-rank') { playSFX('exit'); closeModal('modal-rank'); return; }
+      if (openModal.id === 'modal-update') {
+        if (typeof otaState !== 'undefined' && (otaState === 'downloading' || otaState === 'verifying')) return;
+        playSFX('exit'); closeOtaModal(); return;
+      }
+      // 暂停弹窗：遥控器返回键 = 继续游戏（而非「返回标题」）
+      if (openModal.id === 'modal-msg') {
+        const titleEl = document.getElementById('msg-title');
+        if (titleEl && titleEl.textContent === '游戏暂停') { closeMsgOk(); return; }
+      }
+      const cancelBtn = document.getElementById('msg-cancel');
+      if (cancelBtn && cancelBtn.style.display !== 'none') { playSFX('exit'); closeMsgCancel(); }
+      else { closeMsgOk(); }
+      return;
+    }
+
+    const modalBtns = getModalButtons(openModal);
+    if (openModal.id === 'modal-rank' && (key === 'up' || key === 'down')) {
+      const rl = document.getElementById('rank-list');
+      if (rl) rl.scrollTop += (key === 'down' ? 60 : -60);
+    }
+    if (!modalBtns.length) return;
+
+    let idx = modalBtns.indexOf(remoteFocusedEl);
+    if (idx === -1) {
+      setRemoteFocusedEl(modalBtns[0]);
+      if (key === 'ok') triggerButtonOnce(modalBtns[0]);
+      return;
+    }
+
+    if (key === 'ok') {
+      triggerButtonOnce(modalBtns[idx]);
+    } else if (key === 'right' || key === 'down') {
+      if (idx < modalBtns.length - 1) setRemoteFocusedEl(modalBtns[idx + 1]);
+    } else if (key === 'left' || key === 'up') {
+      if (idx > 0) setRemoteFocusedEl(modalBtns[idx - 1]);
+    }
+    return;
+  }
+
+  // 2. 标题画面导航
+  if (!inGame) {
+    const titleBtns = getVisibleButtons('#title-screen');
+    if (!titleBtns.length) return;
+    if (key === 'back') {
+      playSFX('exit');
+      showMessage('退出游戏', '确定要退出无限连连看吗？', '退出', () => exitApplication(), true, null, '取消');
+      return;
+    }
+    if (key === 'menu') {
+      const otaBtn = document.getElementById('btn-ota-update');
+      const startBtn = document.querySelector('#title-screen .big-start');
+      const target = (otaBtn && otaBtn.style.display !== 'none' && remoteFocusedEl !== otaBtn) ? otaBtn : startBtn;
+      if (target) setRemoteFocusedEl(target);
+      return;
+    }
+    if (!remoteFocusedEl || titleBtns.indexOf(remoteFocusedEl) === -1) {
+      const startBtn = document.querySelector('#title-screen .big-start') || titleBtns[0];
+      setRemoteFocusedEl(startBtn);
+      return;
+    }
+    if (key === 'ok') {
+      triggerButtonOnce(remoteFocusedEl);
+      if (inGame && !getActiveModalScope(null)) enterRemoteZone('board');
+    } else if (key === 'left' || key === 'right' || key === 'up' || key === 'down') {
+      moveTitleFocus(key);
+    }
+    return;
+  }
+
+  // 3. 游戏局内：三键各司其职
+  if (paused || gameOver) return;
+
+  if (key === 'menu') {
+    const skillList = getVisibleSkillButtons();
+    if (!skillList.length) return;
+    if (remoteFocusZone !== 'right') {
+      remoteSkillIdx = 0;
+    } else {
+      remoteSkillIdx = (remoteSkillIdx + 1) % skillList.length;
+    }
+    enterRemoteZone('right');
+    return;
+  }
+
+  if (key === 'back') {
+    if (bombModeP2) {
+      setBombMode(false, 'p2');
+      showToast('已取消炸弹瞄准', 'p2');
+      return;
+    }
+    const leftList = getVisibleLeftButtons();
+    if (!leftList.length) return;
+    if (remoteFocusZone !== 'left') {
+      remoteLeftIdx = 0;
+    } else {
+      remoteLeftIdx = (remoteLeftIdx + 1) % leftList.length;
+    }
+    enterRemoteZone('left');
+    return;
+  }
+
+  if (key === 'up' || key === 'down' || key === 'left' || key === 'right') {
+    if (introLock || activeSkillAnim) return;
+    if (remoteFocusZone !== 'board') {
+      enterRemoteZone('board');
+    }
+    moveRemoteOnBoard(key);
+    return;
+  }
+
+  if (key === 'ok') {
+    if (remoteFocusZone === 'right') {
+      const skillList = getVisibleSkillButtons();
+      const item = skillList[remoteSkillIdx];
+      if (!item) { enterRemoteZone('board'); return; }
+      const ok = useSkillByKey(item.key, 'p2');
+      if (ok) enterRemoteZone('board');
+      return;
+    }
+    if (remoteFocusZone === 'left') {
+      const leftList = getVisibleLeftButtons();
+      const btn = leftList[remoteLeftIdx];
+      if (btn) triggerButtonOnce(btn);
+      if (!paused && !getActiveModalScope(null)) enterRemoteZone('board');
+      return;
+    }
+    if (introLock || activeSkillAnim) return;
+    ensureValidRemoteCursor();
+    if (remoteCursor.r >= 1 && remoteCursor.c >= 1) {
+      handleTileClick(remoteCursor.r, remoteCursor.c, 'p2');
+    }
+  }
+};
+
+// ================= iPadOS 防误触：禁止页面橡皮筋回弹、双指缩放与双击缩放 =================
+document.addEventListener('touchmove', (e) => {
+  if (isInteractiveScrollOrSelect(e.target)) return;
+  if (e.cancelable) e.preventDefault();
+}, { passive: false });
+
+document.addEventListener('gesturestart', (e) => {
+  e.preventDefault();
+});
+
+document.addEventListener('dblclick', (e) => {
+  e.preventDefault();
+});
