@@ -21,8 +21,12 @@
 (function () {
   var isTv = !!(window.AndroidApp);
   document.body.classList.toggle('tv-native', isTv);
-  var ratio = (window.innerWidth || 1024) / Math.max(1, window.innerHeight || 768);
-  document.body.classList.add(isTv || ratio >= 1.55 ? 'layout-tv' : 'layout-ipad');
+  var w = window.innerWidth || 1024;
+  var h = Math.max(1, window.innerHeight || 768);
+  var ratio = Math.max(w, h) / Math.max(1, Math.min(w, h));
+  var tvLayout = isTv || ratio >= 1.55;
+  document.body.classList.toggle('layout-tv', tvLayout);
+  document.body.classList.toggle('layout-ipad', !tvLayout);
 })();
 </script>
 

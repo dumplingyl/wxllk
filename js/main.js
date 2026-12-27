@@ -7,8 +7,9 @@ function applyLayoutMode() {
   const isTv = isAndroidTv();
   const winW = window.innerWidth || document.documentElement.clientWidth || 1024;
   const winH = window.innerHeight || document.documentElement.clientHeight || 768;
-  const ratio = winW / Math.max(1, winH);
-  // TV WebView 强制两侧布局；PWA 按屏幕宽高比自动切换（16:9≈1.78，4:3≈1.33）
+  // 按长边÷短边计算比例，避免竖屏启动瞬间误判为 4:3（16:9≈1.78，4:3≈1.33）
+  const ratio = Math.max(winW, winH) / Math.max(1, Math.min(winW, winH));
+  // TV WebView 强制两侧布局；PWA 按屏幕长短边比例自动切换
   const tvLayout = isTv || ratio >= 1.55;
   document.body.classList.toggle('tv-native', isTv);
   document.body.classList.toggle('layout-tv', tvLayout);
