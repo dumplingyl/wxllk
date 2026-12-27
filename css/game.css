@@ -169,16 +169,16 @@ body.mode-infinite #timer-bar { background: linear-gradient(90deg, #2875b0, #48b
   white-space: nowrap;
 }
 .side-ctrl-btn.ctrl-pause {
-  background: linear-gradient(145deg, rgba(22, 89, 59, 0.15), rgba(8, 28, 20, 0.35));
-  border-color: #3b8158;
+  background: linear-gradient(145deg, rgba(99, 39, 34, 0.15), rgba(32, 10, 10, 0.35));
+  border-color: #b3655c;
 }
 .side-ctrl-btn.ctrl-bgm {
   background: linear-gradient(145deg, rgba(110, 84, 21, 0.15), rgba(30, 22, 6, 0.35));
   border-color: #7a6934;
 }
 body.mode-infinite .side-ctrl-btn.ctrl-pause {
-  background: linear-gradient(145deg, rgba(22, 82, 128, 0.15), rgba(8, 24, 42, 0.35));
-  border-color: #6eb3e6;
+  background: linear-gradient(145deg, rgba(105, 38, 41, 0.15), rgba(32, 10, 14, 0.35));
+  border-color: #c76b70;
 }
 body.mode-infinite .side-ctrl-btn.ctrl-bgm {
   background: linear-gradient(145deg, rgba(22, 106, 112, 0.15), rgba(8, 30, 36, 0.35));
