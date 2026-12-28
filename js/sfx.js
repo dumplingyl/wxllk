@@ -151,7 +151,7 @@ function playSFX(name, pitchScale = 1.0) {
     case 'start':    [523, 659, 784].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'triangle', 0.16), i * 70)); break;
     case 'hint':     playTone(620, 0.07, 'triangle', 0.12); break;
     case 'shuffle':  playTone(440, 0.08, 'triangle', 0.12); break;
-    case 'undo':     playTone(660, 0.05, 'triangle', 0.13); setTimeout(() => playTone(494, 0.09, 'triangle', 0.13), 45); break;
+    case 'freeze':     playTone(660, 0.05, 'triangle', 0.13); setTimeout(() => playTone(494, 0.09, 'triangle', 0.13), 45); break;
     case 'match':    playTone(660 * pitchScale, 0.08, 'sine', 0.16); setTimeout(() => playTone(880 * pitchScale, 0.12, 'sine', 0.16), 55); break;
     case 'same_bad': playTone(310, 0.08, 'square', 0.10); setTimeout(() => playTone(210, 0.14, 'square', 0.11), 85); break;
     case 'bad':      playTone(180, 0.10, 'sawtooth', 0.09); break;

@@ -28,6 +28,7 @@ const LEVEL_MODES = [
 
 // 经典模式 4 档时间限制（秒，0 表示不限时）
 const CLASSIC_TIME_OPTS = [360, 480, 600, 0];
+const TIME_LIMIT_LABELS = ['短', '中', '长', '无'];
 
 // 无限模式 4 档时间参数：倍率（0 表示不限时）、保底绝对下限（秒）
 const INF_TIME_CONFIGS = [

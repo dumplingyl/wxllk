@@ -102,7 +102,6 @@ function setTitleTime(idx) {
 function setTitleTheme(t) {
   currentTheme = t;
   setActiveBtn('title-theme-opts', THEME_ORDER.indexOf(t));
-  saveGlobalPrefs();
   playSFX('select');
   ensureTitleMusicPlaying();
 }
@@ -111,7 +110,6 @@ function setTitleBgm(on) {
   bgmEnabled = on;
   document.getElementById('btn-bgm-on').classList.toggle('active', on);
   document.getElementById('btn-bgm-off').classList.toggle('active', !on);
-  saveGlobalPrefs();
   if (on) playTitleBgm(); else stopTitleBgm();
   playSFX('select');
 }
@@ -120,7 +118,6 @@ function setTitleSfx(on) {
   sfxEnabled = on;
   document.getElementById('btn-sfx-on').classList.toggle('active', on);
   document.getElementById('btn-sfx-off').classList.toggle('active', !on);
-  saveGlobalPrefs();
   if (on) playSFX('select');
   ensureTitleMusicPlaying();
 }

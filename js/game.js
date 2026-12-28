@@ -2,6 +2,7 @@
 function updateHUD() {
   document.getElementById('ui-diff').textContent = DIFFICULTIES[diffIdx].roman;
   document.getElementById('ui-level').textContent = level;
+  document.getElementById('ui-timelimit').textContent = TIME_LIMIT_LABELS[timeOptionIdx] || '-';
   document.getElementById('ui-gamemode').textContent = (gameMode === 'infinite') ? '无限模式' : '经典模式';
   document.getElementById('ui-score').textContent = score;
 
@@ -223,7 +224,7 @@ function useSkillFreeze(player = 'p1') {
   setBombMode(false, player);
   freezeTimeLeft = 15;
   if (typeof setTimerFrozenUI === 'function') setTimerFrozenUI(true);
-  playSFX('magic');
+  playSFX('freeze');
   showToast(res.paid ? `消耗 ${res.cost} 分发动【时光冻结】！时间停止 15 秒` : '时光冻结发动！倒计时停止 15 秒', player);
   saveAutoProgress();
   return true;
@@ -714,11 +715,11 @@ function triggerGiftBoxReward(player = 'p1') {
 
 function checkDeadlock() {
   if (findAnyValidPair()) return;
-  initBoard(true);
+  const ok = initBoard(true);
   playSFX('shuffle');
   lastStaticKey = '';
   renderStaticBoard();
-  showToast('当前已无解，系统自动免费洗牌！', 'system');
+  showToast(ok ? '当前已无解，系统已自动重排方块与石块！' : '当前已无解，系统自动免费洗牌！', 'system');
 }
 
 function onLevelClear() {
@@ -1098,7 +1099,6 @@ function promptResumeSave(saved, onDiscard = null, cancelText = '放弃存档', 
     timeStr = `${dt.getFullYear()}/${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   }
   // 旧存档可能没有 timeOptionIdx 字段，此时时限显示 "-"
-  const TIME_LIMIT_LABELS = ['短', '中', '长', '无'];
   const limitStr = (typeof saved.timeOptionIdx === 'number' && saved.timeOptionIdx >= 0 && saved.timeOptionIdx <= 3)
     ? TIME_LIMIT_LABELS[saved.timeOptionIdx] : '-';
   // 显示"将要进入的关数"：过场存档=已通关、进入下一关；其余=当前关

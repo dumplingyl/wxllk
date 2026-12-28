@@ -346,7 +346,7 @@ function shuffleArray(a) {
   }
 }
 
-// 初始化或重排棋盘（keepRemaining=true 时只洗牌场上现存方块）
+// 初始化或重排棋盘（keepRemaining=true 时连同石块一起重排场上现存内容）
 function initBoard(keepRemaining = false) {
   const cfg = DIFFICULTIES[diffIdx];
   cols = cfg.cols;
@@ -438,27 +438,69 @@ function initBoard(keepRemaining = false) {
     }
   }
 
-  // 保证生成或重排后棋盘必定有解
-  let tries = 0;
-  while ((!findAnyValidPair() || keepRemaining) && tries < 60) {
-    keepRemaining = false;
-    const remVals = [], remSpecials = [], coords = [];
-    for (let r = 1; r <= rows; r++) {
-      for (let c = 1; c <= cols; c++) {
-        if (grid[r][c] > 0 && specialGrid[r][c] !== 3) {
-          remVals.push(grid[r][c]);
-          remSpecials.push(specialGrid[r][c]);
-          coords.push({ r, c });
-        }
+  // 保证生成或重排后棋盘必定有解；重排时连同石块一起移动
+  if (!keepRemaining && findAnyValidPair()) return true;
+  return reshuffleRemainingBoard();
+}
+
+// 重排场上现存方块与石块：石块数量不变但位置可移动，直到出现可消的一对
+function reshuffleRemainingBoard() {
+  let stoneCount = 0;
+  const normalTiles = [];
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      if (specialGrid[r][c] === 3 && grid[r][c] === 999) stoneCount++;
+      else if (grid[r][c] > 0 && specialGrid[r][c] !== 3) {
+        normalTiles.push({ val: grid[r][c], special: specialGrid[r][c] });
       }
     }
-    shuffleArray(remVals);
-    for (let i = 0; i < coords.length; i++) {
-      grid[coords[i].r][coords[i].c] = remVals[i];
-      specialGrid[coords[i].r][coords[i].c] = remSpecials[i];
-    }
-    tries++;
   }
+
+  // 可摆放格子限定在当前阵型内（无限模式非满盘阵型不能占用留白格）
+  const allCoords = [];
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      if (canOccupyFormationCell(r, c)) allCoords.push({ r, c });
+    }
+  }
+
+  // 兜底：若剩余普通方块已无相同图案（如炸弹造成落单），补出一对保证有解
+  const valCount = {};
+  for (let i = 0; i < normalTiles.length; i++) {
+    const v = normalTiles[i].val;
+    valCount[v] = (valCount[v] || 0) + 1;
+  }
+  if (normalTiles.length >= 2 && !Object.keys(valCount).some(v => valCount[v] >= 2)) {
+    normalTiles[1].val = normalTiles[0].val;
+  }
+
+  while (stoneCount >= 0) {
+    for (let tries = 0; tries < 120; tries++) {
+      // 清空有效区域，外围一圈留 0 供连线寻路
+      for (let r = 1; r <= rows; r++) {
+        for (let c = 1; c <= cols; c++) { grid[r][c] = 0; specialGrid[r][c] = 0; }
+      }
+      const coords = allCoords.slice();
+      shuffleArray(coords);
+      let idx = 0;
+      for (let k = 0; k < stoneCount && idx < coords.length; k++, idx++) {
+        const p = coords[idx];
+        grid[p.r][p.c] = 999;
+        specialGrid[p.r][p.c] = 3;
+      }
+      const tiles = normalTiles.slice();
+      shuffleArray(tiles);
+      for (let i = 0; idx < coords.length && i < tiles.length; i++, idx++) {
+        const p = coords[idx];
+        grid[p.r][p.c] = tiles[i].val;
+        specialGrid[p.r][p.c] = tiles[i].special;
+      }
+      if (findAnyValidPair()) return true;
+    }
+    if (stoneCount === 0) break;
+    stoneCount--; // 极端阵型下仍无解时逐步移走石块，确保不留在死局
+  }
+  return false;
 }
 
 // 统计场上剩余可消除普通方块数（不含障碍石块）
