@@ -459,7 +459,11 @@ function getVisibleSkillButtons() {
   for (let i = 0; i < SKILL_KEYS.length; i++) {
     const k = SKILL_KEYS[i];
     const btn = document.getElementById(`skill-btn-${k}`);
-    if (btn && btn.style.display !== 'none') res.push({ key: k, btn });
+    if (!btn) continue;
+    const st = window.getComputedStyle(btn);
+    if (st.display === 'none' || st.visibility === 'hidden') continue;
+    const r = btn.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) res.push({ key: k, btn });
   }
   return res;
 }
@@ -476,6 +480,10 @@ function enterRemoteZone(zone) {
   } else if (zone === 'right') {
     const list = getVisibleSkillButtons();
     if (!list.length) { enterRemoteZone('board'); return; }
+    if (remoteFocusedEl && remoteFocusedEl.id && remoteFocusedEl.id.startsWith('skill-btn-')
+        && !list.some(item => item.btn === remoteFocusedEl)) {
+      remoteSkillIdx = 0;
+    }
     remoteSkillIdx = Math.max(0, Math.min(list.length - 1, remoteSkillIdx));
     setRemoteFocusedEl(list[remoteSkillIdx].btn);
   } else if (zone === 'left') {

@@ -31,6 +31,39 @@ function setActiveBtn(groupId, idx) {
   for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('active', i === idx);
 }
 
+// ================= 全局偏好记忆（独立于对局存档，读档时不覆盖） =================
+const PREFS_STORAGE_KEY = 'zzllk_prefs';
+
+function loadGlobalPrefs() {
+  try {
+    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== 'object') return;
+    if (typeof p.currentTheme === 'string' && THEMES[p.currentTheme]) currentTheme = p.currentTheme;
+    if (typeof p.bgmEnabled === 'boolean') bgmEnabled = p.bgmEnabled;
+    if (typeof p.sfxEnabled === 'boolean') sfxEnabled = p.sfxEnabled;
+  } catch (e) {}
+}
+
+function saveGlobalPrefs() {
+  try {
+    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({
+      currentTheme,
+      bgmEnabled,
+      sfxEnabled
+    }));
+  } catch (e) {}
+}
+
+function syncTitlePrefUI() {
+  setActiveBtn('title-theme-opts', THEME_ORDER.indexOf(currentTheme));
+  document.getElementById('btn-bgm-on').classList.toggle('active', bgmEnabled);
+  document.getElementById('btn-bgm-off').classList.toggle('active', !bgmEnabled);
+  document.getElementById('btn-sfx-on').classList.toggle('active', sfxEnabled);
+  document.getElementById('btn-sfx-off').classList.toggle('active', !sfxEnabled);
+}
+
 function ensureTitleMusicPlaying() {
   if (bgmEnabled && !inGame && !midiIsPlaying) playTitleBgm();
 }
@@ -69,6 +102,7 @@ function setTitleTime(idx) {
 function setTitleTheme(t) {
   currentTheme = t;
   setActiveBtn('title-theme-opts', THEME_ORDER.indexOf(t));
+  saveGlobalPrefs();
   playSFX('select');
   ensureTitleMusicPlaying();
 }
@@ -77,6 +111,7 @@ function setTitleBgm(on) {
   bgmEnabled = on;
   document.getElementById('btn-bgm-on').classList.toggle('active', on);
   document.getElementById('btn-bgm-off').classList.toggle('active', !on);
+  saveGlobalPrefs();
   if (on) playTitleBgm(); else stopTitleBgm();
   playSFX('select');
 }
@@ -85,6 +120,7 @@ function setTitleSfx(on) {
   sfxEnabled = on;
   document.getElementById('btn-sfx-on').classList.toggle('active', on);
   document.getElementById('btn-sfx-off').classList.toggle('active', !on);
+  saveGlobalPrefs();
   if (on) playSFX('select');
   ensureTitleMusicPlaying();
 }

@@ -13,10 +13,10 @@ const DIFFICULTIES = [
 
 // 4 套方块图集配置
 const THEMES = {
-  pokemon:    { name: '神奇宝贝', file: 'assets/tiles/pokemon.png',    cols: 7, rows: 6, previewIdx: 0 },
+  pokemon:    { name: '宠物精灵', file: 'assets/tiles/pokemon.png',    cols: 7, rows: 6, previewIdx: 0 },
   greece:         { name: '希腊神话', file: 'assets/tiles/greece.png',         cols: 7, rows: 6, previewIdx: 0 },
   sushi: { name: '美味寿司', file: 'assets/tiles/sushi.png', cols: 7, rows: 6, previewIdx: 0 },
-  kawai:      { name: '可爱图标', file: 'assets/tiles/kawai.png',      cols: 7, rows: 6, previewIdx: 0 }
+  kawai:      { name: '可爱贴纸', file: 'assets/tiles/kawai.png',      cols: 7, rows: 6, previewIdx: 0 }
 };
 const THEME_ORDER = ['pokemon', 'greece', 'sushi', 'kawai'];
 
@@ -56,8 +56,8 @@ const SKILL_KEYS = ['eye', 'shuffle', 'match', 'freeze', 'bomb'];
 const SKILL_META = {
   eye:     { name: '透视之眼', price: 120 },
   shuffle: { name: '妙手洗牌', price: 240 },
-  match:   { name: '神奇魔棒', price: 380 },
-  freeze:  { name: '时光冻结', price: 460 },
+  match:   { name: '速配魔棒', price: 380 },
+  freeze:  { name: '时间冻结', price: 460 },
   bomb:    { name: '幸运炸弹', price: 680 }
 };
 
@@ -99,7 +99,7 @@ let currentFormationIdx = 0;
 let score = 0;
 let maxTime = 360;
 let timeLeft = 360;
-let freezeTimeLeft = 0; // 时光冻结剩余秒数
+let freezeTimeLeft = 0; // 时间冻结剩余秒数
 let paused = false;
 let gameOver = false;
 

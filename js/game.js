@@ -102,20 +102,11 @@ function updateSkillUI() {
     const badge = document.getElementById(`skill-badge-${k}`);
     if (!btn || !badge) return;
 
-    // 不限时模式下，时光冻结按钮始终保持变暗不可点击，且不解锁
-    if (k === 'freeze' && maxTime === 0) {
-      btn.style.display = 'flex';
-      btn.classList.remove('buy-mode');
-      btn.classList.add('skill-na');
-      btn.disabled = true;
-      badge.textContent = '无计时';
-      return;
-    }
-    btn.classList.remove('skill-na');
-
+    btn.classList.remove('skill-na', 'buy-mode');
+    // 不限时模式下 isSkillUnlocked('freeze') 返回 false，按钮彻底隐藏且不占位
     const unlocked = isSkillUnlocked(k);
     btn.style.display = unlocked ? 'flex' : 'none';
-    if (!unlocked) return;
+    if (!unlocked) { btn.disabled = true; return; }
 
     const count = skills[k] || 0;
     const price = SKILL_META[k].price;
@@ -830,7 +821,6 @@ function saveAutoProgress() {
       v: 5,
       gameMode,
       diffIdx,
-      currentTheme,
       timeOptionIdx,
       level,
       currentShiftMode,
@@ -862,7 +852,6 @@ function saveTransitionProgress() {
       v: 5,
       gameMode,
       diffIdx,
-      currentTheme,
       timeOptionIdx,
       level,
       currentShiftMode,
@@ -901,7 +890,6 @@ function saveGameOverSnapshot() {
       v: 5,
       gameMode,
       diffIdx,
-      currentTheme,
       timeOptionIdx,
       level,
       currentShiftMode,
@@ -963,13 +951,12 @@ function loadLatestAutoSave() {
 function resumeAutoSave(d) {
   gameMode = d.gameMode === 'infinite' ? 'infinite' : 'classic';
   diffIdx = d.diffIdx;
-  currentTheme = THEMES[d.currentTheme] ? d.currentTheme : 'pokemon';
+  // 不恢复 currentTheme / bgmEnabled / sfxEnabled：它们由标题页全局偏好独立记忆
   timeOptionIdx = (d.timeOptionIdx >= 0 && d.timeOptionIdx <= 3) ? d.timeOptionIdx : 0;
 
   setTitleGameMode(gameMode, true);
   setActiveBtn('title-diff-opts', diffIdx);
   setActiveBtn('title-time-opts', timeOptionIdx);
-  setActiveBtn('title-theme-opts', THEME_ORDER.indexOf(currentTheme));
 
   const cfg = DIFFICULTIES[diffIdx];
   cols = cfg.cols;
@@ -977,6 +964,10 @@ function resumeAutoSave(d) {
   score = d.score;
   skillCap = d.skillCap || calcSkillCap();
   skills = d.skills ? { ...d.skills } : { eye: 3, shuffle: 2, match: 0, freeze: 0, bomb: 0 };
+  const noTimer = (gameMode === 'infinite')
+    ? (INF_TIME_CONFIGS[timeOptionIdx] || INF_TIME_CONFIGS[0]).mult <= 0
+    : (CLASSIC_TIME_OPTS[timeOptionIdx] || 0) === 0;
+  if (noTimer && skills.freeze) skills.freeze = 0;
 
   gameOver = false;
   paused = false;
@@ -1072,13 +1063,17 @@ function promptResumeSave(saved, onDiscard = null, cancelText = '放弃存档', 
   let timeStr = '';
   if (saved.savedAt) {
     const dt = new Date(saved.savedAt);
-    timeStr = `${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+    timeStr = `${dt.getFullYear()}/${dt.getMonth() + 1}/${dt.getDate()} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   }
+  // 旧存档可能没有 timeOptionIdx 字段，此时时限显示 "-"
+  const TIME_LIMIT_LABELS = ['短', '中', '长', '无'];
+  const limitStr = (typeof saved.timeOptionIdx === 'number' && saved.timeOptionIdx >= 0 && saved.timeOptionIdx <= 3)
+    ? TIME_LIMIT_LABELS[saved.timeOptionIdx] : '-';
   // 显示"将要进入的关数"：过场存档=已通关、进入下一关；其余=当前关
   const resumeLevel = saved.pendingTransition ? saved.level + 1 : saved.level;
   showMessage(
     '发现上次未完成的进度',
-    `时间：${timeStr}<br>${mName} | ${cfg.name} | 第 ${resumeLevel} 关 | 分数 ${saved.score}<br>要继续玩吗？`,
+    `${timeStr}<br>${mName} | ${cfg.name} | 时限 ${limitStr} | 第 ${resumeLevel} 关 | 分数 ${saved.score}<br>要继续玩吗？`,
     '继续玩',
     () => { resumeAutoSave(saved); },
     true,

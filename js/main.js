@@ -111,6 +111,9 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ================= 启动初始化序列 =================
+// 先恢复标题页全局偏好（方块图案、音乐/音效开关），再播放标题音乐
+loadGlobalPrefs();
+syncTitlePrefUI();
 // 标题页默认经典模式，鼠标样式随模式自动切换（经典荧光绿 / 无限荧光蓝）
 setTitleGameMode('classic', true);
 syncDebugSelectors();
