@@ -1,7 +1,7 @@
 // ================= 调试开关与静态配置 =================
 
 // 发布正式版改为 false；电脑端或需要跳关测试时改为 true（按键盘 ~ 可展开/收起）
-const ENABLE_DEBUG = true;
+const ENABLE_DEBUG = false;
 
 // 4 档难度配置：列数、行数、图案种类数
 const DIFFICULTIES = [
