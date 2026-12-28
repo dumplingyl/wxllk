@@ -141,6 +141,11 @@ function updateSkillUI() {
 }
 
 // ================= 技能释放逻辑 =================
+function showSkillMaxedToast(key, player = 'p1') {
+  const cap = INF_SKILL_BUY_CAP[key] || 0;
+  showToast(`${SKILL_META[key].name}本关购买已达上限（${cap}次）`, player);
+}
+
 function consumeSkillOrBuy(key, player = 'p1') {
   const count = skills[key] || 0;
   if (count > 0) {
@@ -153,7 +158,7 @@ function consumeSkillOrBuy(key, player = 'p1') {
     const cap = INF_SKILL_BUY_CAP[key] || 0;
     const bought = skillBuyCount[key] || 0;
     if (bought >= cap) {
-      showToast(`${SKILL_META[key].name}本关购买已达上限（${cap}次）`, player);
+      showSkillMaxedToast(key, player);
       return null;
     }
     skillBuyCount[key] = bought + 1;
