@@ -116,14 +116,20 @@ function updateSkillUI() {
       badge.textContent = count;
     } else {
       btn.classList.add('buy-mode');
-      badge.textContent = `${price}分`;
-      btn.disabled = (score < price);
+      const cap = (gameMode === 'infinite') ? (INF_SKILL_BUY_CAP[k] || 0) : Infinity;
+      if ((skillBuyCount[k] || 0) >= cap) {
+        badge.textContent = '已满';
+        btn.disabled = true;
+      } else {
+        badge.textContent = `${price}分`;
+        btn.disabled = (score < price);
+      }
     }
   });
 }
 
 // ================= 技能释放逻辑 =================
-function consumeSkillOrBuy(key) {
+function consumeSkillOrBuy(key, player = 'p1') {
   const count = skills[key] || 0;
   if (count > 0) {
     skills[key]--;
@@ -131,13 +137,22 @@ function consumeSkillOrBuy(key) {
     return { paid: false, cost: 0 };
   }
   const price = SKILL_META[key].price;
+  if (gameMode === 'infinite') {
+    const cap = INF_SKILL_BUY_CAP[key] || 0;
+    const bought = skillBuyCount[key] || 0;
+    if (bought >= cap) {
+      showToast(`${SKILL_META[key].name}本关购买已达上限（${cap}次）`, player);
+      return null;
+    }
+    skillBuyCount[key] = bought + 1;
+  }
   if (score >= price) {
     score -= price;
     updateHUD();
     updateSkillUI();
     return { paid: true, cost: price };
   }
-  showToast(`${SKILL_META[key].name}次数不足，需 ${price} 分购买`);
+  showToast(`${SKILL_META[key].name}次数不足，需 ${price} 分购买`, player);
   return null;
 }
 
@@ -314,6 +329,7 @@ let levelStartSnapshot = null;
 // ================= 游戏主流程：开局、点击消块、计分与过关结算 =================
 function startNewGame() {
   levelStartSnapshot = null;
+  clearInfProfileCache();
   level = 1;
   score = 0;
   skillCap = 3;
@@ -347,6 +363,7 @@ function startLevel() {
   activeSkillAnim = null;
   freezeTimeLeft = 0;
   shiftCycleIdx = 0;
+  skillBuyCount = { eye: 0, shuffle: 0, match: 0, freeze: 0, bomb: 0 };
   if (typeof setTimerFrozenUI === 'function') setTimerFrozenUI(false);
 
   const prevCap = skillCap;
@@ -354,6 +371,14 @@ function startLevel() {
 
   loadLevelBg(level);
   initBoard(false);
+
+  // 无限模式四向轮换每关随机洗牌方向顺序；经典模式保持原固定顺序
+  if (gameMode === 'infinite' && currentShiftMode === 11) {
+    shiftDirOrder = [0, 1, 2, 3];
+    shuffleArray(shiftDirOrder);
+  } else {
+    shiftDirOrder = [0, 1, 2, 3];
+  }
 
   if (gameMode === 'classic') {
     maxTime = CLASSIC_TIME_OPTS[timeOptionIdx] || 0;
@@ -825,6 +850,7 @@ function saveAutoProgress() {
       level,
       currentShiftMode,
       shiftCycleIdx,
+      shiftDirOrder: shiftDirOrder.slice(),
       currentFormationIdx,
       score,
       maxTime,
@@ -834,6 +860,7 @@ function saveAutoProgress() {
       maxLevelCombo,
       skillCap,
       skills: { ...skills },
+      skillBuyCount: { ...skillBuyCount },
       grid: grid.map(r => r.slice()),
       specialGrid: specialGrid.map(r => r.slice()),
       undoStack: undoStack.slice(-6),
@@ -1021,7 +1048,12 @@ function resumeAutoSave(d) {
   level = d.level;
   currentShiftMode = d.currentShiftMode || 0;
   shiftCycleIdx = d.shiftCycleIdx || 0;
+  shiftDirOrder = (Array.isArray(d.shiftDirOrder) && d.shiftDirOrder.length === 4)
+    ? d.shiftDirOrder.slice() : [0, 1, 2, 3];
   currentFormationIdx = (typeof d.currentFormationIdx === 'number') ? d.currentFormationIdx : 9;
+  skillBuyCount = (gameMode === 'infinite' && d.skillBuyCount)
+    ? { eye: 0, shuffle: 0, match: 0, freeze: 0, bomb: 0, ...d.skillBuyCount }
+    : { eye: 0, shuffle: 0, match: 0, freeze: 0, bomb: 0 };
   maxTime = d.maxTime;
   timeLeft = d.maxTime > 0 ? Math.max(3, d.timeLeft) : 0;
   freezeTimeLeft = (d.maxTime > 0 && d.freezeTimeLeft > 0) ? d.freezeTimeLeft : 0;

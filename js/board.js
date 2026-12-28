@@ -146,8 +146,8 @@ function applyLevelShiftOn(g, sg, shiftMode) {
     case 9: applyLevelShiftOn(g, sg, 3); applyLevelShiftOn(g, sg, 4); break;
     case 10: applyLevelShiftOn(g, sg, 5); applyLevelShiftOn(g, sg, 6); break;
     case 11: {
-      // 四向轮换：每消一对按 左(0) → 上(1) → 右(2) → 下(3) 循环
-      const dir = shiftCycleIdx % 4;
+      // 四向轮换：每消一对按本关随机确定的方向顺序循环
+      const dir = shiftDirOrder[shiftCycleIdx % 4];
       if (dir === 0) for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, true);
       else if (dir === 1) for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, true);
       else if (dir === 2) for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, false);
@@ -277,22 +277,38 @@ function calcInfiniteLevelTime(pairs, lv) {
   const secPerPair = 2.5 + diffIdx * 0.1;
   const baseSec = (pairs * secPerPair + 18) * tc.mult;
 
-  // 每关递减 2 秒，最多扣减基准值的 30%
-  const decay = Math.min(baseSec * 0.30, Math.max(0, lv - 1) * tc.step);
+  // 每关递减 2 秒；每过 10 关放宽扣减上限（30% → 45% 封顶），推迟时间封顶
+  const tier = Math.floor(Math.max(0, lv - 1) / 10);
+  const capRatio = Math.min(0.45, 0.30 + tier * 0.015);
+  const decay = Math.min(baseSec * capRatio, Math.max(0, lv - 1) * tc.step);
 
-  // 保底秒数同时挂钩实际对数与绝对下限
-  const floorSec = Math.max(tc.absMin, pairs * 1.75 * tc.mult);
+  // 保底秒数挂钩实际对数与绝对下限，每轮缓慢下调且不破安全线
+  const floorPerPair = Math.max(1.50, 1.75 - tier * 0.015);
+  const absMin = Math.max(45, tc.absMin - tier * 3);
+  const floorSec = Math.max(absMin, pairs * floorPerPair * tc.mult);
 
   return Math.round(Math.max(floorSec, baseSec - decay));
 }
 
+// 无限模式关卡参数按关卡缓存，确保开场提示、过关结算、存档等多次读取结果一致
+let infProfileCache = {};
+function clearInfProfileCache() { infProfileCache = {}; }
+
 // 计算无限模式每一关的阵型、移动方式、障碍石块与时间预算
 function getInfiniteLevelProfile(lv) {
+  const cacheKey = `${lv}|${diffIdx}|${timeOptionIdx}`;
+  if (infProfileCache[cacheKey]) return infProfileCache[cacheKey];
+
   const wave = (lv - 1) % 5;
   const cycle = Math.floor((lv - 1) / 5);
 
-  // 10 种阵型按难度依次循环出现，满盘方阵固定在第 10 位（lv=10, 20, 30...）
-  const formIdx = (lv - 1) % INF_FORMATIONS.length;
+  // 10 种阵型随机抽取，尽量不与上一关重复
+  const prevForm = infProfileCache[`${lv - 1}|${diffIdx}|${timeOptionIdx}`]
+    ? infProfileCache[`${lv - 1}|${diffIdx}|${timeOptionIdx}`].formIdx : -1;
+  let formIdx = Math.floor(Math.random() * INF_FORMATIONS.length);
+  for (let i = 0; i < 6 && formIdx === prevForm; i++) {
+    formIdx = Math.floor(Math.random() * INF_FORMATIONS.length);
+  }
 
   // 移动规则池扩展至全部 12 种（含 11=四向轮换）
   let shiftMode = 0;
@@ -317,7 +333,9 @@ function getInfiniteLevelProfile(lv) {
   const estPairs = countFormationPairs(formIdx, stoneCount);
   const levelTime = calcInfiniteLevelTime(estPairs, lv);
 
-  return { wave, cycle, formIdx, shiftMode, stoneCount, isGoldenWave, isMilestone, typesCount, levelTime };
+  const profile = { wave, cycle, formIdx, shiftMode, stoneCount, isGoldenWave, isMilestone, typesCount, levelTime };
+  infProfileCache[cacheKey] = profile;
+  return profile;
 }
 
 // ================= 棋盘生成与洗牌 =================

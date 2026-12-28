@@ -61,6 +61,9 @@ const SKILL_META = {
   bomb:    { name: '幸运炸弹', price: 680 }
 };
 
+// 无限模式每关每种技能用分数购买的次数上限（赠送/补给/礼盒不计入）
+const INF_SKILL_BUY_CAP = { eye: 3, shuffle: 2, match: 2, freeze: 2, bomb: 1 };
+
 // 根据难度与关卡生成方块立体底色与阴影配色（HSL 随关卡渐变）
 function getTilePalette(dIdx, lv) {
   const palettes = [
@@ -94,7 +97,8 @@ let cursorStyle = 0;
 let inGame = false;
 let level = 1;
 let currentShiftMode = 0;
-let shiftCycleIdx = 0; // 四向轮换模式计数器（0=左 1=上 2=右 3=下）
+let shiftCycleIdx = 0; // 四向轮换模式计数器（配合 shiftDirOrder 取方向）
+let shiftDirOrder = [0, 1, 2, 3]; // 四向轮换的方向顺序（无限模式每关随机洗牌）
 let currentFormationIdx = 0;
 let score = 0;
 let maxTime = 360;
@@ -105,6 +109,7 @@ let gameOver = false;
 
 // 技能与连击
 let skills = { eye: 3, shuffle: 2, match: 0, freeze: 0, bomb: 0 };
+let skillBuyCount = { eye: 0, shuffle: 0, match: 0, freeze: 0, bomb: 0 }; // 本关各技能已购买次数
 let skillCap = 3;
 let bombMode = false;
 let activeSkillAnim = null;
