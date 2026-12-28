@@ -111,18 +111,19 @@ function updateSkillUI() {
     const badge = document.getElementById(`skill-badge-${k}`);
     if (!btn || !badge) return;
 
-    btn.classList.remove('skill-na', 'buy-mode', 'skill-maxed');
+    btn.classList.remove('skill-na', 'buy-mode', 'skill-maxed', 'skill-disabled');
     badge.classList.remove('is-max');
     // 不限时模式下 isSkillUnlocked('freeze') 返回 false，按钮彻底隐藏且不占位
     const unlocked = isSkillUnlocked(k);
     btn.style.display = unlocked ? 'flex' : 'none';
     if (!unlocked) { btn.disabled = true; badge.textContent = ''; return; }
 
+    // 已解锁按钮不设原生 disabled，仅用 .skill-disabled 变暗，确保鼠标/触摸点击仍可弹提示
+    btn.disabled = false;
     const count = skills[k] || 0;
     const price = SKILL_META[k].price;
     if (count > 0) {
       btn.classList.remove('buy-mode');
-      btn.disabled = false;
       badge.textContent = count;
     } else {
       btn.classList.add('buy-mode');
@@ -130,11 +131,10 @@ function updateSkillUI() {
       if ((skillBuyCount[k] || 0) >= cap) {
         badge.innerHTML = MAXED_SKILL_BADGE_ICON;
         badge.classList.add('is-max');
-        btn.classList.add('skill-maxed');
-        btn.disabled = true;
+        btn.classList.add('skill-maxed', 'skill-disabled');
       } else {
         badge.textContent = `${price}分`;
-        btn.disabled = (score < price);
+        if (score < price) btn.classList.add('skill-disabled');
       }
     }
   });
@@ -161,9 +161,11 @@ function consumeSkillOrBuy(key, player = 'p1') {
       showSkillMaxedToast(key, player);
       return null;
     }
-    skillBuyCount[key] = bought + 1;
   }
   if (score >= price) {
+    if (gameMode === 'infinite') {
+      skillBuyCount[key] = (skillBuyCount[key] || 0) + 1;
+    }
     score -= price;
     updateHUD();
     updateSkillUI();
@@ -283,9 +285,15 @@ function useSkillMatch(player = 'p1') {
 
 function useSkillBomb(player = 'p1') {
   if (paused || gameOver || linkAnimating || introLock || activeSkillAnim) return false;
-  if ((skills.bomb || 0) <= 0 && score < SKILL_META.bomb.price) {
-    showToast(`幸运炸弹次数不足，需 ${SKILL_META.bomb.price} 分购买`, player);
-    return false;
+  if ((skills.bomb || 0) <= 0) {
+    if (gameMode === 'infinite' && (skillBuyCount.bomb || 0) >= (INF_SKILL_BUY_CAP.bomb || 0)) {
+      showSkillMaxedToast('bomb', player);
+      return false;
+    }
+    if (score < SKILL_META.bomb.price) {
+      showToast(`幸运炸弹次数不足，需 ${SKILL_META.bomb.price} 分购买`, player);
+      return false;
+    }
   }
   const cur = (player === 'p2') ? bombModeP2 : bombModeP1;
   setBombMode(!cur, player);

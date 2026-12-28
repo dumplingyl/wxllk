@@ -244,11 +244,11 @@ body.mode-infinite .floating-skill-btn {
   background: rgba(11, 30, 50, 0.90);
   border-color: #346b94;
 }
-.floating-skill-btn:hover:not(:disabled) { border-color: #d6b656; filter: brightness(1.14); }
+.floating-skill-btn:hover:not(:disabled):not(.skill-disabled) { border-color: #d6b656; filter: brightness(1.14); }
 .floating-skill-btn:focus,
 .floating-skill-btn:focus-visible { outline: none; }
-.floating-skill-btn:active:not(:disabled) { filter: brightness(1.28); transform: scale(0.95); }
-body.mode-infinite .floating-skill-btn:hover:not(:disabled) { border-color: #72cfc8; }
+.floating-skill-btn:active:not(:disabled):not(.skill-disabled) { filter: brightness(1.28); transform: scale(0.95); }
+body.mode-infinite .floating-skill-btn:hover:not(:disabled):not(.skill-disabled) { border-color: #72cfc8; }
 .floating-skill-btn.active-target {
   border-color: #e05270 !important;
   background: #471826 !important;
@@ -283,7 +283,8 @@ body.mode-infinite .floating-skill-btn.buy-mode .f-skill-badge {
   border-color: #72cfc8;
   color: #e0f7fa;
 }
-.floating-skill-btn:disabled {
+.floating-skill-btn:disabled,
+.floating-skill-btn.skill-disabled {
   cursor: not-allowed;
   filter: grayscale(0.6) brightness(0.72);
   opacity: 0.72;
@@ -312,12 +313,15 @@ body.mode-infinite .f-skill-badge {
 }
 
 /* 购买已达上限：白色小锁角标，按钮整体变暗但小锁保持纯白 */
-.floating-skill-btn.skill-maxed:disabled {
+.floating-skill-btn.skill-maxed:disabled,
+.floating-skill-btn.skill-maxed.skill-disabled {
   filter: none;
   opacity: 1;
 }
 .floating-skill-btn.skill-maxed:disabled .f-skill-icon,
-.floating-skill-btn.skill-maxed:disabled .f-skill-name {
+.floating-skill-btn.skill-maxed:disabled .f-skill-name,
+.floating-skill-btn.skill-maxed.skill-disabled .f-skill-icon,
+.floating-skill-btn.skill-maxed.skill-disabled .f-skill-name {
   filter: grayscale(0.6) brightness(0.72);
   opacity: 0.72;
 }

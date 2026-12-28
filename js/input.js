@@ -26,8 +26,7 @@ function findVisibleButtonByPos(cx, cy) {
   const btns = document.querySelectorAll('button');
   for (let i = btns.length - 1; i >= 0; i--) {
     const b = btns[i];
-    // 已达购买上限的技能按钮虽为 disabled，但仍需命中以便弹出上限提示
-    if (b.disabled && !b.classList.contains('skill-maxed')) continue;
+    if (b.disabled) continue;
     const r = b.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) continue;
     if (cx >= r.left - 4 && cx <= r.right + 4 && cy >= r.top - 4 && cy <= r.bottom + 4) {
@@ -38,20 +37,9 @@ function findVisibleButtonByPos(cx, cy) {
 }
 
 function triggerButtonOnce(btn, evt) {
-  if (!btn || typeof btn.onclick !== 'function') return;
+  if (!btn || btn.disabled || typeof btn.onclick !== 'function') return;
   const now = Date.now();
   if (btn._lastTriggeredAt && (now - btn._lastTriggeredAt < 260)) return;
-  if (btn.disabled) {
-    // 鼠标/触摸点击已达购买上限的技能按钮时，补发与遥控器一致的提示
-    if (btn.classList.contains('skill-maxed')) {
-      const key = (btn.id || '').replace('skill-btn-', '');
-      if (SKILL_META[key]) {
-        btn._lastTriggeredAt = now;
-        showSkillMaxedToast(key, 'p1');
-      }
-    }
-    return;
-  }
   btn._lastTriggeredAt = now;
   btn._downAt = now;
   btn.onclick.call(btn, evt);
