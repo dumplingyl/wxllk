@@ -96,6 +96,14 @@ function isSkillUnlocked(key) {
   return false;
 }
 
+// 购买达上限时角标显示的白色小锁图标（内联 SVG，无需新增资源文件）
+const MAXED_SKILL_BADGE_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+  '<path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' +
+  '<rect x="4.5" y="9.5" width="15" height="11" rx="2.5" fill="currentColor"/>' +
+  '<circle cx="12" cy="15" r="1.4" fill="#0f172a"/>' +
+  '</svg>';
+
 function updateSkillUI() {
   skillCap = calcSkillCap();
   SKILL_KEYS.forEach(k => {
@@ -103,11 +111,12 @@ function updateSkillUI() {
     const badge = document.getElementById(`skill-badge-${k}`);
     if (!btn || !badge) return;
 
-    btn.classList.remove('skill-na', 'buy-mode');
+    btn.classList.remove('skill-na', 'buy-mode', 'skill-maxed');
+    badge.classList.remove('is-max');
     // 不限时模式下 isSkillUnlocked('freeze') 返回 false，按钮彻底隐藏且不占位
     const unlocked = isSkillUnlocked(k);
     btn.style.display = unlocked ? 'flex' : 'none';
-    if (!unlocked) { btn.disabled = true; return; }
+    if (!unlocked) { btn.disabled = true; badge.textContent = ''; return; }
 
     const count = skills[k] || 0;
     const price = SKILL_META[k].price;
@@ -119,7 +128,9 @@ function updateSkillUI() {
       btn.classList.add('buy-mode');
       const cap = (gameMode === 'infinite') ? (INF_SKILL_BUY_CAP[k] || 0) : Infinity;
       if ((skillBuyCount[k] || 0) >= cap) {
-        badge.textContent = '已满';
+        badge.innerHTML = MAXED_SKILL_BADGE_ICON;
+        badge.classList.add('is-max');
+        btn.classList.add('skill-maxed');
         btn.disabled = true;
       } else {
         badge.textContent = `${price}分`;
@@ -225,7 +236,7 @@ function useSkillFreeze(player = 'p1') {
   freezeTimeLeft = 15;
   if (typeof setTimerFrozenUI === 'function') setTimerFrozenUI(true);
   playSFX('freeze');
-  showToast(res.paid ? `消耗 ${res.cost} 分发动【时光冻结】！时间停止 15 秒` : '时光冻结发动！倒计时停止 15 秒', player);
+  showToast(res.paid ? `消耗 ${res.cost} 分发动【时间冻结】！时间停止 15 秒` : '时间冻结发动！倒计时停止 15 秒', player);
   saveAutoProgress();
   return true;
 }
@@ -261,7 +272,7 @@ function useSkillMatch(player = 'p1') {
     p1, p2,
     undoSnap
   };
-  showToast(res.paid ? `消耗 ${res.cost} 分发动【神奇魔棒】！` : '神奇魔棒发动！已自动消除一对方块', player);
+  showToast(res.paid ? `消耗 ${res.cost} 分发动【速配魔棒】！` : '速配魔棒发动！已自动消除一对方块', player);
   return true;
 }
 
@@ -432,9 +443,9 @@ function triggerLevelIntro(capRaised = false) {
   if (gameMode === 'classic') {
     descStr = `模式：${LEVEL_MODES[Math.max(0, Math.min(LEVEL_MODES.length - 1, level - 1))]}`;
     if (level === 3) extraTip = ' · ★【金色加分牌】首次登场！';
-    else if (level === 4) extraTip = ' · 【神奇魔棒】技能已解锁！';
+    else if (level === 4) extraTip = ' · 【速配魔棒】技能已解锁！';
     else if (level === 5) extraTip = ' · 【神秘礼盒牌】首次登场！';
-    else if (level === 6 && maxTime > 0) extraTip = ' · 【时光冻结】技能已解锁！';
+    else if (level === 6 && maxTime > 0) extraTip = ' · 【时间冻结】技能已解锁！';
     else if (level === 7 && diffIdx >= 1) extraTip = ' · 【障碍石块牌】首次登场！';
     else if (level === 8) extraTip = ' · 【幸运炸弹】技能已解锁！';
     else if (level === 10 && diffIdx >= 2) extraTip = ' · 【障碍石块牌】增至 4 个！';
@@ -767,8 +778,8 @@ function onLevelClear() {
     const basicKey = (level % 2 === 1) ? 'eye' : 'shuffle';
     skills[basicKey] = Math.min(skillCap, (skills[basicKey] || 0) + 1);
     supplyText = `过关补给：${SKILL_META[basicKey].name} +1`;
-    if (level === 3) supplyText += '（下关解锁【神奇魔棒】！）';
-    else if (level === 5 && maxTime > 0) supplyText += '（下关解锁【时光冻结】！）';
+    if (level === 3) supplyText += '（下关解锁【速配魔棒】！）';
+    else if (level === 5 && maxTime > 0) supplyText += '（下关解锁【时间冻结】！）';
     else if (level === 7) supplyText += '（下关解锁【幸运炸弹】！）';
   } else {
     const prof = getInfiniteLevelProfile(level);
@@ -805,6 +816,8 @@ function triggerGameOver(reason, isWin = false) {
   gameOver = true;
   paused = true;
   setBombMode(false, 'all');
+  // 结束弹窗前停掉局内 BGM（不影响独立的 lose 音效）
+  if (typeof stopGameBgm === 'function') stopGameBgm();
   if (!isWin) {
     // 失败/超时：不清档，而是存一条"失败存档"（带 pendingGameOver 标记）。
     // 无论点"再来一局"还是"返回标题"，或者被杀后台，下次打开都能从本关开局状态重玩同一关。

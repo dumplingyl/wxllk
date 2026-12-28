@@ -829,7 +829,7 @@ function renderDynamicBgLayer() {
       activeSkillAnim = null;
       if (maxTime > 0) timeLeft = Math.min(maxTime, timeLeft + 2);
       const lvFactor = (gameMode === 'infinite') ? (1 + level * 0.4) : level;
-      addScore(Math.round(50 * lvFactor), offsetX + (p2.c - 0.5) * tileW, offsetY + (p2.r - 0.5) * tileH, [{ text: '神奇魔棒', color: '#93c5fd' }], animPlayer);
+      addScore(Math.round(50 * lvFactor), offsetX + (p2.c - 0.5) * tileW, offsetY + (p2.r - 0.5) * tileH, [{ text: '速配魔棒', color: '#93c5fd' }], animPlayer);
       updateHUD();
       updateSkillUI();
       if (countRemaining() === 0) onLevelClear();

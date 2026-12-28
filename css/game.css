@@ -311,6 +311,31 @@ body.mode-infinite .f-skill-badge {
   border-color: #bae6fd;
 }
 
+/* 购买已达上限：白色小锁角标，按钮整体变暗但小锁保持纯白 */
+.floating-skill-btn.skill-maxed:disabled {
+  filter: none;
+  opacity: 1;
+}
+.floating-skill-btn.skill-maxed:disabled .f-skill-icon,
+.floating-skill-btn.skill-maxed:disabled .f-skill-name {
+  filter: grayscale(0.6) brightness(0.72);
+  opacity: 0.72;
+}
+.floating-skill-btn.buy-mode .f-skill-badge.is-max,
+body.mode-infinite .floating-skill-btn.buy-mode .f-skill-badge.is-max {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 23px;
+  padding: 0;
+  font-size: 0;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(255, 255, 255, 0.88);
+}
+.f-skill-badge.is-max svg { display: block; width: 16px; height: 16px; }
+
 /* ================= 16:9 布局：菜单在左、技能在右 ================= */
 body.layout-tv #main-body { flex-direction: row; max-width: 1280px; }
 body.layout-tv #stage-wrap { padding: 4px 124px 10px 124px; }
@@ -384,6 +409,8 @@ body.layout-ipad .f-skill-icon svg { width: 27px; height: 27px; }
 body.layout-ipad .f-skill-name { font-size: 13px; }
 body.layout-ipad .f-skill-badge { top: -6px; right: -6px; font-size: 12px; padding: 1px 7px; }
 body.layout-ipad .floating-skill-btn.buy-mode .f-skill-badge { font-size: 11px; padding: 1px 6px; }
+body.layout-ipad .floating-skill-btn.buy-mode .f-skill-badge.is-max { width: 26px; height: 20px; }
+body.layout-ipad .f-skill-badge.is-max svg { width: 14px; height: 14px; }
 
 /* ================= 通用弹窗、提示与调试面板 ================= */
 .btn {

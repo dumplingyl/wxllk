@@ -58,7 +58,7 @@ function findPath(r1, c1, r2, c2) {
   return best;
 }
 
-// 搜索当前棋盘上任意一对可消除方块（用于透视之眼、神奇魔棒与死局检测）
+// 搜索当前棋盘上任意一对可消除方块（用于透视之眼、速配魔棒与死局检测）
 function findAnyValidPair() {
   const pos = [];
   for (let r = 1; r <= rows; r++) {
