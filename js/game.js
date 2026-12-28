@@ -1088,6 +1088,7 @@ let appInBackground = false;
 window.onAppPause = function() {
   if (appInBackground) return;
   appInBackground = true;
+  document.body.classList.add('app-paused');
 
   // 1. 停止背景音乐并立刻挂起 Web Audio（彻底消音，零延迟）
   if (typeof stopTitleBgm === 'function') stopTitleBgm();
@@ -1117,6 +1118,7 @@ window.onAppPause = function() {
 window.onAppResume = function() {
   if (!appInBackground) return;
   appInBackground = false;
+  document.body.classList.remove('app-paused');
 
   lastTick = performance.now();
 

@@ -48,6 +48,79 @@
 
 <!-- ==================== 1. 标题画面 ==================== -->
 <div id="title-screen">
+  <!-- 纯 CSS 动态背景：静态发光星座星图 + 柔和极光带（零 JS 逐帧开销） -->
+  <div class="title-bg" aria-hidden="true">
+    <div class="title-bg-mode"></div>
+    <div class="title-bg-constellation">
+      <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+        <defs>
+          <!-- 四组十二宫风格星座连线 + 主星十字星芒 -->
+          <g id="title-const-lines" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path stroke-width="1.25" d="M92 118 L148 86 L206 112 L250 74 L312 104 M206 112 L268 166 L196 188 L132 210 L70 180 L92 118 M196 188 L206 112 M982 90 L1044 62 L1112 96 L1178 66 L1224 126 M1224 126 L1156 166 L1086 142 L1018 198 L956 166 L982 90 M1112 96 L1156 166 M66 596 L124 548 L186 576 L244 534 L298 594 M298 594 L242 654 L156 664 L92 640 L66 596 M186 576 L242 654 M1012 540 L1074 506 L1138 538 L1204 504 L1238 572 M1238 572 L1170 626 L1094 596 L1030 652 L974 616 L1012 540 M1138 538 L1094 596"/>
+            <path stroke-width="1" d="M141 86 L155 86 M148 79 L148 93 M243 74 L257 74 M250 67 L250 81 M261 166 L275 166 M268 159 L268 173 M63 180 L77 180 M70 173 L70 187 M1037 62 L1051 62 M1044 55 L1044 69 M1171 66 L1185 66 M1178 59 L1178 73 M1217 126 L1231 126 M1224 119 L1224 133 M1011 198 L1025 198 M1018 191 L1018 205 M117 548 L131 548 M124 541 L124 555 M237 534 L251 534 M244 527 L244 541 M291 594 L305 594 M298 587 L298 601 M149 664 L163 664 M156 657 L156 671 M1067 506 L1081 506 M1074 499 L1074 513 M1197 504 L1211 504 M1204 497 L1204 511 M1163 626 L1177 626 M1170 619 L1170 633 M967 616 L981 616 M974 609 L974 623"/>
+          </g>
+          <!-- 星点光晕：双层实心圆模拟发光，不用 blur / shadowBlur -->
+          <g id="title-const-halo">
+            <circle cx="148" cy="86" r="7" fill-opacity="0.16"/><circle cx="250" cy="74" r="7" fill-opacity="0.16"/>
+            <circle cx="268" cy="166" r="7" fill-opacity="0.16"/><circle cx="70" cy="180" r="7" fill-opacity="0.16"/>
+            <circle cx="1044" cy="62" r="7" fill-opacity="0.16"/><circle cx="1178" cy="66" r="7" fill-opacity="0.16"/>
+            <circle cx="1224" cy="126" r="7" fill-opacity="0.16"/><circle cx="1018" cy="198" r="7" fill-opacity="0.16"/>
+            <circle cx="124" cy="548" r="7" fill-opacity="0.16"/><circle cx="244" cy="534" r="7" fill-opacity="0.16"/>
+            <circle cx="298" cy="594" r="7" fill-opacity="0.16"/><circle cx="156" cy="664" r="7" fill-opacity="0.16"/>
+            <circle cx="1074" cy="506" r="7" fill-opacity="0.16"/><circle cx="1204" cy="504" r="7" fill-opacity="0.16"/>
+            <circle cx="1170" cy="626" r="7" fill-opacity="0.16"/><circle cx="974" cy="616" r="7" fill-opacity="0.16"/>
+            <circle cx="206" cy="112" r="4.5" fill-opacity="0.10"/><circle cx="132" cy="210" r="4.5" fill-opacity="0.10"/>
+            <circle cx="1112" cy="96" r="4.5" fill-opacity="0.10"/><circle cx="1086" cy="142" r="4.5" fill-opacity="0.10"/>
+            <circle cx="186" cy="576" r="4.5" fill-opacity="0.10"/><circle cx="92" cy="640" r="4.5" fill-opacity="0.10"/>
+            <circle cx="1138" cy="538" r="4.5" fill-opacity="0.10"/><circle cx="1094" cy="596" r="4.5" fill-opacity="0.10"/>
+          </g>
+          <g id="title-const-stars">
+            <circle cx="148" cy="86" r="2.2" fill-opacity="0.95"/><circle cx="250" cy="74" r="2.2" fill-opacity="0.95"/>
+            <circle cx="268" cy="166" r="2.2" fill-opacity="0.95"/><circle cx="70" cy="180" r="2.2" fill-opacity="0.95"/>
+            <circle cx="1044" cy="62" r="2.2" fill-opacity="0.95"/><circle cx="1178" cy="66" r="2.2" fill-opacity="0.95"/>
+            <circle cx="1224" cy="126" r="2.2" fill-opacity="0.95"/><circle cx="1018" cy="198" r="2.2" fill-opacity="0.95"/>
+            <circle cx="124" cy="548" r="2.2" fill-opacity="0.95"/><circle cx="244" cy="534" r="2.2" fill-opacity="0.95"/>
+            <circle cx="298" cy="594" r="2.2" fill-opacity="0.95"/><circle cx="156" cy="664" r="2.2" fill-opacity="0.95"/>
+            <circle cx="1074" cy="506" r="2.2" fill-opacity="0.95"/><circle cx="1204" cy="504" r="2.2" fill-opacity="0.95"/>
+            <circle cx="1170" cy="626" r="2.2" fill-opacity="0.95"/><circle cx="974" cy="616" r="2.2" fill-opacity="0.95"/>
+            <circle cx="92" cy="118" r="1.5" fill-opacity="0.72"/><circle cx="206" cy="112" r="1.5" fill-opacity="0.72"/>
+            <circle cx="312" cy="104" r="1.5" fill-opacity="0.72"/><circle cx="196" cy="188" r="1.5" fill-opacity="0.72"/>
+            <circle cx="132" cy="210" r="1.5" fill-opacity="0.72"/><circle cx="982" cy="90" r="1.5" fill-opacity="0.72"/>
+            <circle cx="1112" cy="96" r="1.5" fill-opacity="0.72"/><circle cx="1156" cy="166" r="1.5" fill-opacity="0.72"/>
+            <circle cx="1086" cy="142" r="1.5" fill-opacity="0.72"/><circle cx="956" cy="166" r="1.5" fill-opacity="0.72"/>
+            <circle cx="66" cy="596" r="1.5" fill-opacity="0.72"/><circle cx="186" cy="576" r="1.5" fill-opacity="0.72"/>
+            <circle cx="242" cy="654" r="1.5" fill-opacity="0.72"/><circle cx="92" cy="640" r="1.5" fill-opacity="0.72"/>
+            <circle cx="1012" cy="540" r="1.5" fill-opacity="0.72"/><circle cx="1138" cy="538" r="1.5" fill-opacity="0.72"/>
+            <circle cx="1094" cy="596" r="1.5" fill-opacity="0.72"/><circle cx="1030" cy="652" r="1.5" fill-opacity="0.72"/>
+            <circle cx="46" cy="56" r="1.1" fill-opacity="0.55"/><circle cx="360" cy="42" r="1.1" fill-opacity="0.55"/>
+            <circle cx="430" cy="136" r="1.1" fill-opacity="0.55"/><circle cx="518" cy="68" r="1.1" fill-opacity="0.55"/>
+            <circle cx="612" cy="110" r="1.1" fill-opacity="0.55"/><circle cx="714" cy="52" r="1.1" fill-opacity="0.55"/>
+            <circle cx="804" cy="126" r="1.1" fill-opacity="0.55"/><circle cx="888" cy="48" r="1.1" fill-opacity="0.55"/>
+            <circle cx="392" cy="262" r="1.1" fill-opacity="0.55"/><circle cx="558" cy="228" r="1.1" fill-opacity="0.55"/>
+            <circle cx="748" cy="246" r="1.1" fill-opacity="0.55"/><circle cx="960" cy="262" r="1.1" fill-opacity="0.55"/>
+            <circle cx="1160" cy="276" r="1.1" fill-opacity="0.55"/><circle cx="62" cy="318" r="1.1" fill-opacity="0.55"/>
+            <circle cx="268" cy="332" r="1.1" fill-opacity="0.55"/><circle cx="1058" cy="344" r="1.1" fill-opacity="0.55"/>
+            <circle cx="120" cy="448" r="1.1" fill-opacity="0.55"/><circle cx="368" cy="486" r="1.1" fill-opacity="0.55"/>
+            <circle cx="526" cy="630" r="1.1" fill-opacity="0.55"/><circle cx="690" cy="596" r="1.1" fill-opacity="0.55"/>
+            <circle cx="830" cy="668" r="1.1" fill-opacity="0.55"/><circle cx="938" cy="470" r="1.1" fill-opacity="0.55"/>
+            <circle cx="456" cy="676" r="1.1" fill-opacity="0.55"/><circle cx="640" cy="382" r="1.1" fill-opacity="0.55"/>
+            <circle cx="898" cy="376" r="1.1" fill-opacity="0.55"/><circle cx="340" cy="596" r="1.1" fill-opacity="0.55"/>
+          </g>
+        </defs>
+        <g class="title-const-classic">
+          <use href="#title-const-lines" xlink:href="#title-const-lines" stroke="#ecd06f" stroke-opacity="0.42"/>
+          <use href="#title-const-halo" xlink:href="#title-const-halo" fill="#6ee7a8"/>
+          <use href="#title-const-stars" xlink:href="#title-const-stars" fill="#f0fff4"/>
+        </g>
+        <g class="title-const-infinite">
+          <use href="#title-const-lines" xlink:href="#title-const-lines" stroke="#8ad3f5" stroke-opacity="0.44"/>
+          <use href="#title-const-halo" xlink:href="#title-const-halo" fill="#48c6f2"/>
+          <use href="#title-const-stars" xlink:href="#title-const-stars" fill="#f2fbff"/>
+        </g>
+      </svg>
+    </div>
+    <div class="title-bg-aurora"></div>
+  </div>
   <div class="title-version" id="title-version-tag">V1.0</div>
   <button id="btn-ota-update" onclick="playSFX('rank'); openOtaModal()" style="display:none;">
     <span class="ota-dot"></span>
@@ -90,7 +163,7 @@
       <div class="opt-choices" id="title-theme-opts">
         <button class="choice-btn active" onclick="setTitleTheme('pokemon')">
           <canvas class="theme-preview-icon" data-theme="pokemon" width="32" height="32"></canvas>
-          <span>神奇宝贝</span>
+          <span>宠物精灵</span>
         </button>
         <button class="choice-btn" onclick="setTitleTheme('greece')">
           <canvas class="theme-preview-icon" data-theme="greece" width="32" height="32"></canvas>
@@ -102,13 +175,13 @@
         </button>
         <button class="choice-btn" onclick="setTitleTheme('kawai')">
           <canvas class="theme-preview-icon" data-theme="kawai" width="32" height="32"></canvas>
-          <span>可爱图标</span>
+          <span>可爱贴纸</span>
         </button>
       </div>
     </div>
 
     <div class="opt-row" style="margin-bottom:0;">
-      <div class="opt-label">音乐音效</div>
+      <div class="opt-label">音响开关</div>
       <div class="opt-choices" id="title-audio-opts">
         <button class="choice-btn active" id="btn-bgm-on"  onclick="setTitleBgm(true)">音乐开</button>
         <button class="choice-btn"        id="btn-bgm-off" onclick="setTitleBgm(false)">音乐关</button>
@@ -225,7 +298,7 @@
             <circle cx="40" cy="28" r="2" fill="#ff80ab"/>
           </svg>
         </span>
-        <span class="f-skill-name">神奇魔棒</span>
+        <span class="f-skill-name">速配魔棒</span>
         <span class="f-skill-badge" id="skill-badge-match">0</span>
       </button>
 
@@ -249,7 +322,7 @@
             <circle cx="24" cy="24" r="4" fill="#bae6fd" stroke="#ffffff" stroke-width="1.8"/>
           </svg>
         </span>
-        <span class="f-skill-name">时光冻结</span>
+        <span class="f-skill-name">时间冻结</span>
         <span class="f-skill-badge" id="skill-badge-freeze">0</span>
       </button>
 
