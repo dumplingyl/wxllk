@@ -52,7 +52,7 @@ function playTone(freq, dur, type = 'sine', vol = 0.15) {
 
 // 17 个内置音效文件名（位于 assets/sounds/）
 const SFX_NAMES = [
-  'select', 'start', 'match', 'same_bad', 'bad', 'hint', 'shuffle', 'undo',
+  'select', 'start', 'match', 'same_bad', 'bad', 'hint', 'shuffle', 'freeze',
   'win1', 'win2', 'win3', 'lose', 'exit', 'pause', 'rank',
   'magic', 'bomb'
 ];
