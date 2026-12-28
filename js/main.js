@@ -30,8 +30,16 @@ function updateViewportScale() {
   if (!vp) return;
   const designW = INITIAL_TV_LAYOUT ? 1280 : 1024;
   const designH = INITIAL_TV_LAYOUT ? 720 : 768;
-  const winW = window.innerWidth || document.documentElement.clientWidth || designW;
-  const winH = window.innerHeight || document.documentElement.clientHeight || designH;
+  let winW = window.innerWidth || document.documentElement.clientWidth || designW;
+  let winH = window.innerHeight || document.documentElement.clientHeight || designH;
+  // iPadOS PWA 独立全屏模式下，window.innerHeight 可能少算顶部状态栏高度或冷启动滞后
+  if (document.body.classList.contains('ios-standalone')) {
+    const docRect = document.documentElement.getBoundingClientRect();
+    const vvW = (window.visualViewport && window.visualViewport.width) || 0;
+    const vvH = (window.visualViewport && window.visualViewport.height) || 0;
+    winW = Math.max(winW, document.documentElement.clientWidth || 0, docRect.width || 0, vvW);
+    winH = Math.max(winH, document.documentElement.clientHeight || 0, docRect.height || 0, vvH);
+  }
   const scale = Math.min(winW / designW, winH / designH);
   // 16:9 与 4:3 等任意窗口比例下都铺满整个窗口，不留黑边
   const vpW = Math.ceil(winW / scale);
@@ -66,6 +74,9 @@ function handleViewportResize() {
 }
 window.addEventListener('load', handleViewportResize);
 window.addEventListener('resize', handleViewportResize);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', handleViewportResize);
+}
 window.addEventListener('orientationchange', () => {
   handleViewportResize();
   setTimeout(handleViewportResize, 150);
@@ -101,7 +112,13 @@ window.addEventListener('pagehide', () => {
   if (typeof saveAutoProgress === 'function') saveAutoProgress();
   window.onAppPause();
 });
-window.addEventListener('pageshow', () => { if (!document.hidden) window.onAppResume(); });
+window.addEventListener('pageshow', () => {
+  if (!document.hidden) window.onAppResume();
+  if (document.body.classList.contains('ios-standalone')) {
+    handleViewportResize();
+    setTimeout(handleViewportResize, 200);
+  }
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     window.onAppPause();
