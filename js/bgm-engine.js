@@ -496,24 +496,25 @@ function playTitleBgm() {
   startSynthBgm(0);
 }
 function stopTitleBgm() { stopSynthBgm(); }
-function pickRandomBgmForLevel() {
-  if (MIDI_TRACKS.length <= 1) {
-    currentBgmId = 0;
-  } else {
-    const pool = [];
-    for (let i = 1; i < MIDI_TRACKS.length; i++) {
-      if (i !== currentBgmId) pool.push(i);
-    }
-    if (pool.length === 0) pool.push(1);
-    currentBgmId = pool[Math.floor(Math.random() * pool.length)];
+// 从局内曲目（跳过编号 0 的标题音乐）中随机抽一首，尽量避开当前曲目
+function pickRandomGameBgm() {
+  if (MIDI_TRACKS.length <= 1) return 0;
+  const pool = [];
+  for (let i = 1; i < MIDI_TRACKS.length; i++) {
+    if (i !== currentBgmId) pool.push(i);
   }
+  if (pool.length === 0) pool.push(1);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function pickRandomBgmForLevel() {
+  currentBgmId = pickRandomGameBgm();
   if (bgmEnabled && inGame) startSynthBgm(currentBgmId);
 }
 function stopGameBgm() { stopSynthBgm(); }
 
 function switchMusicInGame() {
   if (!bgmEnabled) return;
-  currentBgmId = (currentBgmId + 1) % MIDI_TRACKS.length;
+  currentBgmId = pickRandomGameBgm();
   startSynthBgm(currentBgmId);
   const tr = MIDI_TRACKS[currentBgmId];
   showToast(`♪ 正在播放：《${tr ? tr.name.trim() : ''}》`);
