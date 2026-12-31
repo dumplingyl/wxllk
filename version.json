@@ -1,0 +1,168 @@
+{
+  "versionName": "1.0",
+  "buildCode": 1,
+  "minApkCode": 1,
+  "note": "首次发布",
+  "files": {
+    "assets/icons/icon-180.png": {
+      "sha256": "580a2e14b64c5528bce523f841fd05b8452dc9a7144f3ce45d7b56d58cadb6c4",
+      "size": 59895
+    },
+    "assets/icons/icon-192.png": {
+      "sha256": "737671900efa2112f1d89fcbaf06130404b6358fc5ab3e06f9874c07b2d58017",
+      "size": 66969
+    },
+    "assets/icons/icon-512.png": {
+      "sha256": "050bab2f530cec1c55926dd56c9db6001b95cf140250a2b0ba34d98bf85349f7",
+      "size": 370173
+    },
+    "assets/sounds/bad.wav": {
+      "sha256": "718cf681502689f7b5b59633e810d5bc4a694fe700fb42570d9f8e5c8ed55f0f",
+      "size": 6884
+    },
+    "assets/sounds/bomb.wav": {
+      "sha256": "fe51cce81898ff93e907d52e9f26b2e17d27db153c2850135b8b5f54ee5bc50b",
+      "size": 83108
+    },
+    "assets/sounds/exit.wav": {
+      "sha256": "7f70242232a6fd7d0956f3f7312b82297e31841253398f89b3a795bdcbdc2ff8",
+      "size": 40658
+    },
+    "assets/sounds/freeze.wav": {
+      "sha256": "15d2e2cee19856837e5f5e06cf93932a3e9f3444270a7f61a977be8cd4782a44",
+      "size": 80968
+    },
+    "assets/sounds/hint.wav": {
+      "sha256": "586beb58fa45996271a9aef2421b437c5d4361bb5d52323b4fc55af567a95651",
+      "size": 41376
+    },
+    "assets/sounds/lose.wav": {
+      "sha256": "f033573eb6ff9280b92312c0315ca82c0b6ffe7beb661d3f8c3361f711b505d4",
+      "size": 245922
+    },
+    "assets/sounds/magic.wav": {
+      "sha256": "7d96c7654e1e0802ca83d6e83719f907d311cc94cda29965af394ad4ebb2f9ff",
+      "size": 34856
+    },
+    "assets/sounds/match.wav": {
+      "sha256": "a34668455f10a5b952a365196904305b42bbcf7a1603c0313694c548b190008c",
+      "size": 12456
+    },
+    "assets/sounds/pause.wav": {
+      "sha256": "2ae95fcb8a08f33ae3a9f227f2a4bdb535c762f5552f91f4b20a30d5b836d749",
+      "size": 7666
+    },
+    "assets/sounds/rank.wav": {
+      "sha256": "ba10c36350d1cee25e6baf8f6f574f97e256c68bcc9d379b9f52f20707d75f94",
+      "size": 30072
+    },
+    "assets/sounds/same_bad.wav": {
+      "sha256": "0eee38d4ee1861d90f67c9872ed0751e5e031d8768acf70fd60893c4f60a0ffb",
+      "size": 16054
+    },
+    "assets/sounds/select.wav": {
+      "sha256": "5de4e0b1087676dd91266e03633090807e7abe6faa6a79ffd5d1e8280ad5ab78",
+      "size": 1482
+    },
+    "assets/sounds/shuffle.wav": {
+      "sha256": "7b08955c47e9f82402bb10e951678dd512bf492206bad38b293d6bf95628b9c6",
+      "size": 37308
+    },
+    "assets/sounds/start.wav": {
+      "sha256": "c4e40ba871fbea0058f35391ca836f28051e2a56dcd3b4d709c9e8db7349211a",
+      "size": 39826
+    },
+    "assets/sounds/win1.wav": {
+      "sha256": "20b5fe557a4e5ad3fe8450709b07a8ba952e8b3f7353ba6f100922c688044e02",
+      "size": 95266
+    },
+    "assets/sounds/win2.wav": {
+      "sha256": "28b5576a4316b8a0c5acec95893c297d22c17458f0e6ed993d5de9141b445949",
+      "size": 95788
+    },
+    "assets/sounds/win3.wav": {
+      "sha256": "cbcf243496479d6c287c0ca4a4d6d0f299b3758434da3d20a4f18bf11a375378",
+      "size": 94504
+    },
+    "assets/tiles/greece.png": {
+      "sha256": "a6a9bcbae6ddfa0816254fb94b9624de7fb2a65ac5a30cb6c9fee1509e62bd44",
+      "size": 1037683
+    },
+    "assets/tiles/kawai.png": {
+      "sha256": "86e4655a19c8ca315dc117964ad8e0368b6947a1b631b20cf35df0ab0a4b773a",
+      "size": 676026
+    },
+    "assets/tiles/pokemon.png": {
+      "sha256": "098cf3f29038e15afad01ed493f7147b05840046d763d63d1cef0485c0effd75",
+      "size": 43041
+    },
+    "assets/tiles/sushi.png": {
+      "sha256": "172a3d1a38d65453fff0aed6640d5d6348fd4eaf5031fc929ed7f50f1e2a7b9e",
+      "size": 25072
+    },
+    "css/game.css": {
+      "sha256": "09fec18318855d1d18afd6a1498a464766f9fe4607127f555c16bfa1860fa210",
+      "size": 17804
+    },
+    "css/title.css": {
+      "sha256": "f72ec14cfddbf03d287db3653ef37adcc61020517bd1f47419cbe84c9e5d331c",
+      "size": 13907
+    },
+    "index.html": {
+      "sha256": "3c10ee1cafdeeea7711472594ccfeac0a2a61344a1ccfa1b57c77c1b1ce80587",
+      "size": 25472
+    },
+    "js/bg.js": {
+      "sha256": "ac221da00b18915f48924f86c15d44aa3d54d52b67000d9327bb7f182072d881",
+      "size": 53892
+    },
+    "js/bgm-engine.js": {
+      "sha256": "d23cfa20085f696794737f17869546ebcbba3ce25d5fc551bddef378fc6212a9",
+      "size": 17664
+    },
+    "js/bgm-tracks.js": {
+      "sha256": "ef752228626b813ba3937c5fdb4bb3ddc6f8fcc98e2cdf2cd8e605ee54bbbf3a",
+      "size": 70703
+    },
+    "js/board.js": {
+      "sha256": "d9fbd0c8c58c8516489f3b153c72e07e0ddaeacce757200c34613cc09490ace2",
+      "size": 20413
+    },
+    "js/config.js": {
+      "sha256": "e448cc897f8f89569e13c019f721b3ffb863f6994c2d99f83b37766e328838df",
+      "size": 6386
+    },
+    "js/debug.js": {
+      "sha256": "079d8ba8d737ea194ec165d71642fb0cbc0a4ef461734d2e3a877414d0a319a4",
+      "size": 3889
+    },
+    "js/game.js": {
+      "sha256": "0572fcd4926e696e84c978c1a608f2c9d9b843e13cbc00b4de80635b735c75cc",
+      "size": 41970
+    },
+    "js/input.js": {
+      "sha256": "16bf6351199d9a8b559b976bf54bc64508a60758b3a1bf066c2111912e7f12c6",
+      "size": 23074
+    },
+    "js/main.js": {
+      "sha256": "3af7fd3972cca4099e2948e739e760a00d1748c1bb4aff615143a6ff610cc10e",
+      "size": 6466
+    },
+    "js/render.js": {
+      "sha256": "8f14cf1d2ec02e889acb743e2cf1f7a75ffe3e1ca2ee2b3bb0595af5e8ea44c0",
+      "size": 40362
+    },
+    "js/sfx.js": {
+      "sha256": "a569b1b9a81f9a3fefcef01f56c62100d3393bc0c71a6456d812605be4054709",
+      "size": 6747
+    },
+    "js/title.js": {
+      "sha256": "44b08967577f7ce3f907718df13b960e68c17196a53b576210545eaf34528086",
+      "size": 13530
+    },
+    "manifest.json": {
+      "sha256": "bf693fc9d6bd28f909a917711f5a6cfb9e5935854f04bf842d02800ac7736e33",
+      "size": 468
+    }
+  }
+}

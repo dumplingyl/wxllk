@@ -28,6 +28,10 @@ wxllk/
 ├── index.html                  # 唯一页面骨架（按依赖顺序引入 CSS/JS 与 PWA 配置）
 ├── manifest.json               # PWA 应用清单（名称、启动模式、路径与图标声明）
 ├── sw.js                       # Service Worker（PWA 静态资源离线缓存与版本控制）
+├── version.json                # 发版清单（版本号 + 全部网页文件 SHA-256/大小，TV OTA 校验用，仅由发版脚本生成）
+├── 发版.bat                     # 一键发版双击入口（调用 scripts/release.mjs）
+├── scripts/
+│    └── release.mjs            # 一键发版脚本（Node.js：格式检查、版本号同步、真实 SHA-256、生成 version.json、push 前确认）
 ├── css/
 │    ├── title.css              # 标题画面专属样式
 │    └── game.css               # 游戏主界面、HUD、技能栏、弹窗与调试面板样式
@@ -69,3 +73,18 @@ wxllk/
    - 标题页、HUD、技能按钮及 `.modal-mask` 弹窗为 HTML DOM 元素；遥控器焦点依赖 `input.js` 对弹窗与可见按钮的监听。
 5. **编码与换行**：
    - 所有文本代码（`.html` / `.css` / `.js` / `.json`）统一保持 **UTF-8（无 BOM）** 与 **LF 换行符**，以配合 TV 端 OTA 热更新的 SHA-256 校验。
+
+---
+
+## 5. 发版规则
+
+1. **唯一发版入口**：根目录 `发版.bat`（双击，或在终端执行 `node scripts/release.mjs`）。脚本会自动完成：
+   - 检查并修正所有文本文件的 UTF-8 无 BOM + LF 换行；
+   - 同步 `index.html` 的标题页版本角标（`#title-version-tag`）与 `sw.js` 的 `CACHE_NAME = 'wxllk-v<版本>'`；
+   - 遍历 `index.html`、`manifest.json`、`css/`、`js/`、`assets/`（不含 `sw.js`、`version.json`），用 Node `crypto` 真实计算每个文件的 SHA-256 与字节大小；
+   - 生成新版 `version.json`：`{ versionName, buildCode, minApkCode, note, files: { 相对路径: { sha256, size } } }`，`buildCode` 每次自动 +1（首次为 1）；
+   - 执行 `git add -A` 并列出改动，然后暂停询问是否推送。
+2. **严禁模型手算或凭空编写 SHA-256 / `version.json`**：`version.json` 及哈希值只能通过运行发版脚本来计算生成，禁止手工拼写、估算或伪造哈希。
+3. **git 提交 / 推送前必须人工确认**：任何 `git commit`、`git push` 前必须暂停并让用户明确输入 `Y` 确认，未经确认不得提交或推送。
+4. **发版前检查**：若本次改动新增、删除或重命名了源码/资源文件，需先同步 `sw.js` 的 `APP_SHELL` / `MEDIA_ASSETS` 缓存列表，再运行发版脚本。
+5. **安卓端同步说明**：APK 内置的 `assets/version.json` 由打包脚本（`2_一键打包APK.bat` 调用 `gen_version.ps1`）按实际打进 APK 的文件自动重新生成，无需手动拷贝网页根目录的 `version.json`；打包时会从网页根目录的 `version.json` 读取 `versionName` / `buildCode` 并同步写入 `AndroidManifest.xml`。因此正确顺序是：**先运行 `发版.bat` 发版并推送，再按需运行 `2_一键打包APK.bat` 重打 APK**。

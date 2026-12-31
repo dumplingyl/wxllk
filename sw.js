@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wxllk-v1.0.1';
+const CACHE_NAME = 'wxllk-v1.0';
 
 // 核心代码文件（体积小，必缓存，有网时优先拉最新）
 const APP_SHELL = [
