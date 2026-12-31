@@ -85,14 +85,14 @@ function canOccupyFormationCell(r, c) {
   return isCellInFormation(r, c, currentFormationIdx);
 }
 
-function packRowOn(g, sg, r, c1, c2, toStart) {
+function packRowOn(g, sg, r, c1, c2, toStart, blocked) {
   let c = c1;
   while (c <= c2) {
-    // 跳过阵型自带的留白格，只对连续有效区间单独紧缩
-    while (c <= c2 && !canOccupyFormationCell(r, c)) c++;
+    // 跳过阵型留白格与本次消除前就存在的空格，只对连续有效区间单独紧缩
+    while (c <= c2 && blocked[r][c]) c++;
     if (c > c2) break;
     const segStart = c;
-    while (c <= c2 && canOccupyFormationCell(r, c)) c++;
+    while (c <= c2 && !blocked[r][c]) c++;
     const segEnd = c - 1;
 
     const vals = [], svals = [];
@@ -108,13 +108,13 @@ function packRowOn(g, sg, r, c1, c2, toStart) {
   }
 }
 
-function packColOn(g, sg, c, r1, r2, toStart) {
+function packColOn(g, sg, c, r1, r2, toStart, blocked) {
   let r = r1;
   while (r <= r2) {
-    while (r <= r2 && !canOccupyFormationCell(r, c)) r++;
+    while (r <= r2 && blocked[r][c]) r++;
     if (r > r2) break;
     const segStart = r;
-    while (r <= r2 && canOccupyFormationCell(r, c)) r++;
+    while (r <= r2 && !blocked[r][c]) r++;
     const segEnd = r - 1;
 
     const vals = [], svals = [];
@@ -131,35 +131,52 @@ function packColOn(g, sg, c, r1, r2, toStart) {
 }
 
 // 按关卡 shiftMode 执行棋盘收缩或扩散
-function applyLevelShiftOn(g, sg, shiftMode) {
+function applyLevelShiftOn(g, sg, shiftMode, blocked) {
   const midR = Math.floor(rows / 2), midC = Math.floor(cols / 2);
   switch (shiftMode) {
     case 0: break;
-    case 1: for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, false); break;
-    case 2: for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, true); break;
-    case 3: for (let c = 1; c <= cols; c++) { packColOn(g, sg, c, 1, midR, true); packColOn(g, sg, c, midR + 1, rows, false); } break;
-    case 4: for (let r = 1; r <= rows; r++) { packRowOn(g, sg, r, 1, midC, true); packRowOn(g, sg, r, midC + 1, cols, false); } break;
-    case 5: for (let c = 1; c <= cols; c++) { packColOn(g, sg, c, 1, midR, false); packColOn(g, sg, c, midR + 1, rows, true); } break;
-    case 6: for (let r = 1; r <= rows; r++) { packRowOn(g, sg, r, 1, midC, false); packRowOn(g, sg, r, midC + 1, cols, true); } break;
-    case 7: for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, r <= midR); break;
-    case 8: for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, c > midC); break;
-    case 9: applyLevelShiftOn(g, sg, 3); applyLevelShiftOn(g, sg, 4); break;
-    case 10: applyLevelShiftOn(g, sg, 5); applyLevelShiftOn(g, sg, 6); break;
+    case 1: for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, false, blocked); break;
+    case 2: for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, true, blocked); break;
+    case 3: for (let c = 1; c <= cols; c++) { packColOn(g, sg, c, 1, midR, true, blocked); packColOn(g, sg, c, midR + 1, rows, false, blocked); } break;
+    case 4: for (let r = 1; r <= rows; r++) { packRowOn(g, sg, r, 1, midC, true, blocked); packRowOn(g, sg, r, midC + 1, cols, false, blocked); } break;
+    case 5: for (let c = 1; c <= cols; c++) { packColOn(g, sg, c, 1, midR, false, blocked); packColOn(g, sg, c, midR + 1, rows, true, blocked); } break;
+    case 6: for (let r = 1; r <= rows; r++) { packRowOn(g, sg, r, 1, midC, false, blocked); packRowOn(g, sg, r, midC + 1, cols, true, blocked); } break;
+    case 7: for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, r <= midR, blocked); break;
+    case 8: for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, c > midC, blocked); break;
+    case 9: applyLevelShiftOn(g, sg, 3, blocked); applyLevelShiftOn(g, sg, 4, blocked); break;
+    case 10: applyLevelShiftOn(g, sg, 5, blocked); applyLevelShiftOn(g, sg, 6, blocked); break;
     case 11: {
       // 四向轮换：每消一对按本关随机确定的方向顺序循环
       const dir = shiftDirOrder[shiftCycleIdx % 4];
-      if (dir === 0) for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, true);
-      else if (dir === 1) for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, true);
-      else if (dir === 2) for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, false);
-      else for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, false);
+      if (dir === 0) for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, true, blocked);
+      else if (dir === 1) for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, true, blocked);
+      else if (dir === 2) for (let r = 1; r <= rows; r++) packRowOn(g, sg, r, 1, cols, false, blocked);
+      else for (let c = 1; c <= cols; c++) packColOn(g, sg, c, 1, rows, false, blocked);
       break;
     }
   }
 }
 
 // 执行棋盘位移并播放 190ms 缓动滑行动画
-function runShiftWithAnimation(shiftMode, onDone) {
+function runShiftWithAnimation(shiftMode, onDone, removedCells = null) {
   if (shiftMode === 0) { onDone(); return; }
+
+  // 分段边界：阵型留白格 + 本次消除前就已经存在的空格；本次消除产生的空格仍留在段内参与补位
+  const removedSet = new Set();
+  if (removedCells) {
+    for (let i = 0; i < removedCells.length; i++) {
+      removedSet.add(`${removedCells[i].r},${removedCells[i].c}`);
+    }
+  }
+  const blocked = Array.from({ length: rows + 2 }, () => Array(cols + 2).fill(true));
+  for (let r = 1; r <= rows; r++) {
+    for (let c = 1; c <= cols; c++) {
+      if (!canOccupyFormationCell(r, c)) continue;
+      if (!removedCells) { blocked[r][c] = false; continue; }
+      const wasOccupied = grid[r][c] > 0 || removedSet.has(`${r},${c}`);
+      blocked[r][c] = !wasOccupied;
+    }
+  }
 
   const trackerG = Array.from({ length: rows + 2 }, (_, r) =>
     Array.from({ length: cols + 2 }, (__, c) =>
@@ -168,7 +185,7 @@ function runShiftWithAnimation(shiftMode, onDone) {
   );
   const trackerSG = Array.from({ length: rows + 2 }, () => Array(cols + 2).fill(0));
 
-  applyLevelShiftOn(trackerG, trackerSG, shiftMode);
+  applyLevelShiftOn(trackerG, trackerSG, shiftMode, blocked);
   if (shiftMode === 11) {
     shiftCycleIdx = (shiftCycleIdx + 1) % 4;
   }

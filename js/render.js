@@ -839,7 +839,7 @@ function renderDynamicBgLayer() {
         updateHUD();
         updateSkillUI();
         saveAutoProgress();
-      });
+      }, [p1, p2]);
     } else if (activeSkillAnim.type === 'bomb') {
       if (progress >= 0.4 && !activeSkillAnim.shattered) {
         activeSkillAnim.shattered = true;
@@ -859,6 +859,7 @@ function renderDynamicBgLayer() {
       if (progress >= 1) {
         if (activeSkillAnim.undoSnap) undoStack.push(activeSkillAnim.undoSnap);
         const count = activeSkillAnim.targets.length;
+        const removedTargets = activeSkillAnim.targets.slice();
         const isStoneBomb = activeSkillAnim.isStone;
         activeSkillAnim.targets.forEach(pt => { grid[pt.r][pt.c] = 0; specialGrid[pt.r][pt.c] = 0; });
         const lastPt = activeSkillAnim.targets[0] || { r: 1, c: 1 };
@@ -878,7 +879,7 @@ function renderDynamicBgLayer() {
           updateHUD();
           updateSkillUI();
           saveAutoProgress();
-        });
+        }, removedTargets);
       }
     }
   }

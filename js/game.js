@@ -705,7 +705,7 @@ function handleTileClick(r, c, player = 'p1') {
           } else {
             pendingTileClickP2 = null;
           }
-        });
+        }, [p1, p2]);
       }
     }, 145);
   } else {
