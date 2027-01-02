@@ -239,7 +239,7 @@ body.layout-tv .mode-switch-row { width: 880px; margin-bottom: 14px; }
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  cursor: inherit;
   transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.1s;
 }
 .mode-card-btn:active { transform: scale(0.98); }
@@ -313,7 +313,7 @@ body.mode-infinite .opt-label { color: #72cfc8; }
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: inherit;
   transition: background 0.15s, border-color 0.15s, transform 0.1s;
 }
 body.layout-tv .choice-btn { height: 44px; font-size: 16px; }
@@ -363,7 +363,7 @@ body.layout-tv .title-actions { gap: 28px; margin-top: 18px; }
   border-radius: 15px;
   border: 2.5px solid;
   color: #f8fafc;
-  cursor: pointer;
+  cursor: inherit;
   letter-spacing: 3px;
   box-shadow: 0 8px 20px rgba(0,0,0,0.48);
   transition: filter 0.15s, transform 0.1s;
@@ -391,7 +391,7 @@ body.mode-infinite .big-rank  { background: linear-gradient(135deg, #166a70, #20
   display: flex;
   align-items: center;
   gap: 8px;
-  cursor: pointer;
+  cursor: inherit;
   z-index: 5;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
   transition: filter 0.15s;

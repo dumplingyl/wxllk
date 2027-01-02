@@ -179,7 +179,7 @@ body.mode-infinite #timer-bar { background: linear-gradient(90deg, #2875b0, #48b
   align-items: center;
   justify-content: center;
   gap: 4px;
-  cursor: pointer;
+  cursor: inherit;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   outline: none;
   -webkit-tap-highlight-color: transparent;
@@ -233,7 +233,7 @@ body.mode-infinite .side-ctrl-btn.ctrl-bgm {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  cursor: pointer;
+  cursor: inherit;
   outline: none;
   -webkit-tap-highlight-color: transparent;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
@@ -285,7 +285,7 @@ body.mode-infinite .floating-skill-btn.buy-mode .f-skill-badge {
 }
 .floating-skill-btn:disabled,
 .floating-skill-btn.skill-disabled {
-  cursor: not-allowed;
+  cursor: inherit;
   filter: grayscale(0.6) brightness(0.72);
   opacity: 0.72;
 }
@@ -432,7 +432,7 @@ body.layout-ipad .f-skill-badge.is-max svg { width: 14px; height: 14px; }
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: inherit;
   pointer-events: auto;
   transition: transform 0.1s;
 }
@@ -499,7 +499,7 @@ body.mode-infinite #intro-desc { color: #a8e4e0; }
   align-items: center;
   font-weight: bold;
   color: #00f0ff;
-  cursor: pointer;
+  cursor: inherit;
   gap: 12px;
 }
 .debug-body { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
@@ -511,7 +511,7 @@ body.mode-infinite #intro-desc { color: #a8e4e0; }
   border-radius: 4px;
   padding: 3px 6px;
   font-size: 12px;
-  cursor: pointer;
+  cursor: inherit;
   white-space: nowrap;
 }
 .debug-btn:hover { background: #334155; border-color: #38bdf8; }
