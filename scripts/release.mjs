@@ -26,6 +26,18 @@ function fail(msg) {
   process.exitCode = 1;
 }
 
+// 默认版本号：在当前版本基础上自动把最后一位小版本号 +1
+function nextPatchVersion(v) {
+  const s = String(v || '').trim();
+  let m = s.match(/^(\d+)\.(\d+)\.(\d+)$/);
+  if (m) return `${m[1]}.${m[2]}.${Number(m[3]) + 1}`;
+  m = s.match(/^(\d+)\.(\d+)$/);
+  if (m) return `${m[1]}.${m[2]}.1`;
+  m = s.match(/^(\d+)$/);
+  if (m) return `${m[1]}.0.1`;
+  return s;
+}
+
 function parseArgs(argv) {
   const out = { version: null, note: null };
   for (let i = 0; i < argv.length; i++) {
@@ -125,7 +137,8 @@ async function main() {
 
   let versionName = args.version;
   if (!versionName) {
-    versionName = await ask(rl, '请输入新版本名（如 1.0、1.1）', existing ? existing.versionName : '1.0');
+    const defaultVersion = existing ? nextPatchVersion(existing.versionName) : '1.0';
+    versionName = await ask(rl, '请输入新版本名（如 1.0.2）', defaultVersion);
   }
   versionName = versionName.replace(/^[vV]/, '').trim();
   if (!/^[0-9A-Za-z._-]+$/.test(versionName)) {
@@ -135,7 +148,7 @@ async function main() {
 
   let note = args.note;
   if (!note) {
-    note = await ask(rl, '请输入更新说明（显示在更新弹窗）', existing && existing.note ? existing.note : '首次发布');
+    note = await ask(rl, '请输入更新说明（显示在更新弹窗）', '功能优化');
   }
 
   const buildCode = existing && Number.isFinite(Number(existing.buildCode)) ? Number(existing.buildCode) + 1 : 1;
