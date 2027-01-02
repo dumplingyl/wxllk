@@ -1,6 +1,6 @@
 {
-  "versionName": "1.0",
-  "buildCode": 1,
+  "versionName": "1.0.1",
+  "buildCode": 2,
   "minApkCode": 1,
   "note": "首次发布",
   "files": {
@@ -101,16 +101,16 @@
       "size": 25072
     },
     "css/game.css": {
-      "sha256": "09fec18318855d1d18afd6a1498a464766f9fe4607127f555c16bfa1860fa210",
-      "size": 17804
+      "sha256": "4fd986021664604e29f07202394ba8750922e4e95ca7f2a88115ff4e9a9ac82e",
+      "size": 17800
     },
     "css/title.css": {
-      "sha256": "f72ec14cfddbf03d287db3653ef37adcc61020517bd1f47419cbe84c9e5d331c",
+      "sha256": "95d659564b071836cac7e951beda25e174dc676fcb863715723e6ebff3f381e2",
       "size": 13907
     },
     "index.html": {
-      "sha256": "3c10ee1cafdeeea7711472594ccfeac0a2a61344a1ccfa1b57c77c1b1ce80587",
-      "size": 25472
+      "sha256": "898098d5879202184d937340400a557ecb26029f43330ffc3d78ba2a2e0a1d15",
+      "size": 25474
     },
     "js/bg.js": {
       "sha256": "ac221da00b18915f48924f86c15d44aa3d54d52b67000d9327bb7f182072d881",
